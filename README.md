@@ -1,233 +1,167 @@
-# Nhà Mình · Smart Home 3D
+# Nhà Mình · Smart Home 3D Demo
 
-## Demo trực tuyến
+[**Mở căn hộ trên Vercel**](https://smart-home-3d-demo.vercel.app/) · [Mã nguồn GitHub](https://github.com/shirmtry/smart-home-3d-demo) · [Tạo kho từ mẫu](https://github.com/shirmtry/smart-home-3d-demo/generate)
 
-[**Mở căn hộ trên Vercel**](https://smart-home-3d-demo.vercel.app/) · [Mã nguồn trên GitHub](https://github.com/shirmtry/smart-home-3d-demo) · [Tạo kho từ mẫu](https://github.com/shirmtry/smart-home-3d-demo/generate)
+Căn hộ mô phỏng chạy trong trình duyệt bằng JavaScript, Three.js, Vite và Web Speech API tiếng Việt. Để thử ngay, nhập **mở cửa sổ**. Cửa sổ mở, cảm biến cửa sổ đổi trạng thái, điều hòa tắt và **Lịch sử** ghi lại từng bước.
 
-Để thử giọng nói, hãy mở bản Vercel bằng trình duyệt hỗ trợ Web Speech API, nhấn **Nhấn để nói**, cấp quyền micro và nói **bật đèn**. Tính năng này cần HTTPS hoặc `localhost`. Bản Vercel có sẵn HTTPS nên bạn có thể thử ngay trên máy tính hoặc điện thoại.
+![Căn hộ với thiết bị, cảm biến và ba kịch bản](docs/tong-quan.png)
 
-Bạn có thể xoay căn hộ 3D, điều khiển từng thiết bị, nhập lệnh tiếng Việt hoặc chạy một chuỗi hành động bằng một lần nhấn. Ứng dụng mô phỏng các thiết bị ngay trong trình duyệt.
+## Tính năng mới
 
-## Ảnh minh chứng
+- **3D** cho phép xoay, thu phóng, nhìn từ trên, đổi ngày đêm, phóng to và lọc lớp điều khiển hoặc cảm biến. Xanh biểu thị bình thường, vàng biểu thị hoạt động, đỏ biểu thị cảnh báo. Viền tím đánh dấu thiết bị liên quan đến automation.
+- **Thiết bị** nhóm 21 thiết bị theo phòng, gồm 12 thiết bị điều khiển và 9 cảm biến. Cảm biến chỉ đọc. Dùng **Giả lập** để thay đổi dữ liệu đầu vào trong demo.
+- **Automation** chạy trên máy khách, có 8 quy tắc mẫu, biểu mẫu tạo quy tắc, điều kiện AND/OR, chuỗi hành động, khoảng chờ, công tắc từng quy tắc và công tắc chung. Ba kịch bản **Về nhà**, **Đi ngủ**, **Ra khỏi nhà** dùng trigger `manual`, có tiến độ và nút dừng.
+- **Lịch sử** giữ 200 sự kiện gần nhất theo thứ tự mới trước, có giờ mô phỏng, biểu tượng và nguồn. Thông báo ở góc màn hình tự đóng sau 4 giây. Nút **Xóa lịch sử** chỉ xóa nhật ký.
+- **Cài đặt** có đồng hồ 1×, 10×, 60×, lịch theo ngày, geofence, thời tiết, giảm chuyển động và ẩn điểm điều khiển. Trên điện thoại, thanh điều hướng nằm dưới màn hình.
+- **Cảnh báo an ninh** hiện toàn màn hình đỏ và phát tiếng bíp lặp qua Web Audio khi có khói hoặc rò nước. Demo dừng kịch bản, hủy hành động đang đợi, tắt các tải điện và mở cửa sổ. **Xác nhận đã xử lý** dừng âm báo và đưa cảm biến nguy hiểm về bình thường. Tính năng này vẫn chạy khi tắt tất cả automation hoặc xóa quy tắc khói.
+- **Sơ đồ SVG 2D** thay thế khung 3D khi thiếu WebGL 2, mất ngữ cảnh đồ họa hoặc tải mô-đun 3D thất bại. Cả hai chế độ dùng cùng 21 điểm bấm và bảng điều khiển.
 
-![Tổng quan](docs/tong-quan.png)
+> Đây là mô phỏng để thử logic. Các hành động khi báo cháy hoặc rò nước chỉ minh họa yêu cầu của demo. Không dùng ứng dụng làm hệ thống bảo vệ hay hướng dẫn xử lý sự cố thực tế.
 
-Lệnh **bật đèn** làm sáng đèn đứng cạnh sofa. Số thiết bị hoạt động tăng từ 3 lên 4.
+## Chạy tại máy
 
-![Lệnh giọng nói](docs/lenh-giong-noi.png)
-
-Khi nhập **mở cửa sổ** vào ô chat, hai cánh cửa sổ bên trái mở vào trong.
-
-![Mở cửa sổ](docs/mo-cua-so.png)
-
-## 1. Tính năng và phạm vi
-
-- Sáu thiết bị ở phòng khách, phòng ngủ và lối vào. Mỗi biểu tượng trên mô hình mở bảng tên, phòng, trạng thái và công tắc.
-- Mô hình cho phép kéo để xoay, thu phóng, nhìn từ trên, đổi ngày đêm và phóng to vùng xem. Góc nhìn ban đêm chỉ thay đổi ánh sáng môi trường.
-- Tin nhắn và micro dùng chung bộ phân tích lệnh. Trợ lý hiển thị câu nhận được và kết quả. Biểu tượng sóng âm trong tin nhắn đánh dấu câu đã nói.
-- Ba kịch bản có tiến độ từng bước, nút dừng và nhật ký. Thẻ **Thiết bị** đồng bộ với các biểu tượng trên mô hình.
-- Dữ liệu là mô phỏng. Nhiệt độ 26°C và độ ẩm 62% là số liệu minh họa. Ứng dụng chưa kết nối phần cứng hay dịch vụ IoT. Trạng thái, hội thoại và tối đa 100 thao tác gần nhất nằm trong bộ nhớ của trang. Tải lại trang sẽ khôi phục mặc định.
-
-## 2. Công nghệ và yêu cầu
-
-| Thành phần | Vai trò |
-| --- | --- |
-| JavaScript ES modules, HTML và CSS | Giao diện tiếng Việt, bố cục máy tính và điện thoại |
-| Three.js, WebGL 2 và OrbitControls | Hình học, đèn, bóng đổ, cửa có bản lề và camera |
-| Web Speech API | Nhận dạng một câu tiếng Việt với mã ngôn ngữ `vi-VN` |
-| Lucide, Be Vietnam Pro | Biểu tượng và phông chữ được đóng gói cùng trang |
-| Vite, npm, Node.js | Máy chủ phát triển, kiểm thử và tạo bản tĩnh |
-
-Dùng Node.js 24 hoặc Node.js 22 từ 22.12.0 trở lên trong nhánh 22, kèm npm. Trình duyệt cần WebGL 2 để xem căn hộ. Nên thử micro trên Google Chrome có hỗ trợ `SpeechRecognition` hoặc `webkitSpeechRecognition`. Không cần cơ sở dữ liệu, tệp `.env` hay khóa API.
-
-## 3. Cài đặt và chạy tại máy
-
-Mở PowerShell trong thư mục dự án. Nếu dùng bản sao từ GitHub, thay đường dẫn dưới đây bằng thư mục đã sao chép.
+Dùng Node.js 24 hoặc Node.js 22 từ 22.12.0 trở lên trong nhánh 22. Mở PowerShell tại thư mục dự án. Với kho tạo từ mẫu, thay đường dẫn bằng thư mục đã sao chép.
 
 ```powershell
 Set-Location -LiteralPath 'D:\AFK_HOME\smart-home-3d-demo'
-Get-Location
-node --version
-npm --version
-```
-
-Để giữ bộ nhớ đệm npm và tệp tạm của các lệnh sau trên cùng ổ với dự án, đặt các biến cho phiên PowerShell hiện tại. Thư mục `.local` được Git bỏ qua.
-
-```powershell
-$env:NPM_CONFIG_CACHE = Join-Path $PWD '.local/cache'
+$env:NPM_CONFIG_CACHE = Join-Path $PWD '.local/npm-cache'
 $env:TEMP = Join-Path $PWD '.local/tmp'
 $env:TMP = $env:TEMP
 $env:TMPDIR = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP, $env:NPM_CONFIG_CACHE | Out-Null
-npm install
+npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra, thường là `http://localhost:5173/`. Dùng **Ctrl+C** để dừng. Nếu PowerShell chặn tập lệnh `npm.ps1`, có thể gọi `npm.cmd install` và `npm.cmd run dev`. Tránh mở trực tiếp `index.html` bằng trình quản lý tệp.
+Mở URL mà Vite in ra, thường là `http://localhost:5173/`. Dùng Ctrl+C để dừng. Gói font Be Vietnam Pro, Lucide và Three.js được đóng kèm với ứng dụng. Mô hình và các bề mặt được tạo bằng mã, không cần tải tệp GLB hay texture từ máy chủ ngoài.
 
-## 4. Điều khiển và lệnh mẫu
+## Danh sách thiết bị
 
-1. Trong **Tổng quan**, nhấn biểu tượng tròn của thiết bị. Nền xanh biểu thị bật hoặc mở, nền trắng biểu thị tắt hoặc đóng. Nhấn công tắc trong bảng để đổi trạng thái. Dùng **Esc** để đóng bảng hoặc thoát vùng xem phóng to.
-2. Kéo trên mô hình để xoay, dùng con lăn, động tác chụm hai ngón hoặc các nút **−** và **+** để thu phóng. Nút hình khối đưa camera về góc ban đầu. Nếu một biểu tượng bị khuất khi xoay, dùng thẻ **Thiết bị**.
-3. Để thử giọng nói, nhấn **Nhấn để nói**, cho phép micro, chờ **Đang nghe…** rồi nói **bật đèn**. Đèn đứng cạnh sofa sẽ sáng. [Xem ảnh kết quả nhận dạng](docs/lenh-giong-noi.png).
-4. Nhập **mở cửa sổ** rồi nhấn **Enter** hoặc nút gửi. Hai cánh cửa sổ xoay vào trong. [Xem ảnh kết quả chat](docs/mo-cua-so.png).
-5. Xem từng thao tác, nguồn lệnh và thời điểm trong **Lịch sử**. Nút tạo hội thoại mới chỉ xóa hội thoại. Dùng **Cài đặt** để ẩn các điểm điều khiển, giảm chuyển động hoặc đặt lại căn hộ.
+| Khu vực | Thiết bị | ID | Kiểu | Mặc định |
+| --- | --- | --- | --- | --- |
+| Phòng khách | Đèn phòng khách | `light` | `light` | Tắt, độ sáng 100% |
+| Phòng khách | Cửa sổ | `window` | `window` | Đóng |
+| Phòng khách | TV | `tv` | `tv` | Bật |
+| Phòng khách | Quạt | `fan` | `fan` | Tắt, tốc độ 2/3 |
+| Phòng khách | Rèm cửa | `curtain` | `curtain` | Mở |
+| Phòng khách | Ổ cắm thông minh | `plug` | `plug` | Tắt, chưa gán tên tải |
+| Phòng khách | PIR phòng khách | `pirLiving` | `motion` | `clear` |
+| Phòng khách | Cảm biến cửa sổ | `windowContact` | `contact` | `closed` |
+| Phòng khách | Cảm biến ánh sáng | `lux` | `lux` | 320 lx |
+| Phòng ngủ | Điều hòa | `ac` | `ac` | Bật, 26°C, làm mát, gió vừa |
+| Phòng ngủ | Đèn ngủ | `lamp` | `light` | Bật |
+| Phòng ngủ | Cảm biến nhiệt độ | `temperature` | `temperature` | 26°C |
+| Phòng ngủ | Cảm biến độ ẩm | `humidity` | `humidity` | 62% |
+| Bếp | Cảm biến khói | `smoke` | `smoke` | `normal` |
+| Bếp | Cảm biến rò nước | `leak` | `leak` | `dry` |
+| Hành lang | Đèn hành lang | `hallLight` | `light` | Tắt |
+| Hành lang | Cửa chính | `door` | `door` | Đóng |
+| Hành lang | Khóa cửa | `lock` | `lock` | `unlocked` |
+| Hành lang | Camera an ninh | `camera` | `camera` | `idle` |
+| Hành lang | Cảm biến cửa chính | `doorContact` | `contact` | `closed` |
+| Hành lang | PIR hành lang | `pirHall` | `motion` | `clear` |
 
-Bộ phân tích nhận một lệnh mỗi lần, bỏ qua viết hoa, dấu tiếng Việt và dấu câu. Đây là bộ quy tắc với danh sách tên thiết bị và bí danh. Nếu câu lệnh không khớp, trợ lý sẽ gợi ý lệnh hợp lệ và giữ nguyên trạng thái.
+Hai cảm biến tiếp điểm luôn đồng bộ với cánh cửa tương ứng. Trong demo, khóa cửa sẽ đóng cánh cửa trước. Lệnh mở cửa chính cũng mở khóa. Ô gán thiết bị của ổ cắm cho phép đặt tên tải như “Bình nóng lạnh”. Camera chỉ mô phỏng `idle` và `recording`, không truy cập webcam.
 
-| Thiết bị | ID | Mặc định | Lệnh ví dụ |
-| --- | --- | --- | --- |
-| Đèn phòng khách | `light` | Tắt | Bật đèn, tắt đèn phòng khách |
-| Cửa sổ | `window` | Đóng | Mở cửa sổ, đóng cửa sổ |
-| TV | `tv` | Bật | Bật TV, tắt ti vi |
-| Điều hòa | `ac` | Bật | Bật điều hòa, tắt máy lạnh |
-| Đèn ngủ | `lamp` | Bật | Bật đèn đầu giường, tắt đèn ngủ |
-| Cửa chính | `door` | Đóng | Mở cửa chính, đóng cửa |
+## Cách tạo automation
 
-Bộ đếm tính mỗi thiết bị đang bật hoặc đang mở là một thiết bị hoạt động. Khi vừa tải trang, chỉ số là 3/6.
+Ví dụ bật quạt khi nhiệt độ vượt 30°C và có người ở phòng khách.
 
-## 5. Kịch bản nhanh
+1. Mở **Automation → Thêm rule mới**. Nhập tên **Làm mát phòng khách**.
+2. Trong **Khi**, chọn **Cảm biến → Cảm biến nhiệt độ → > → 30**. Giữ **Duy trì** ở 0 giây để chạy ngay khi vượt ngưỡng.
+3. Bấm **+ Điều kiện**, chọn **Trạng thái → PIR phòng khách → Có người**. Chọn **Tất cả điều kiện (AND)** nếu thêm nhiều điều kiện bắt buộc, hoặc **Một trong các điều kiện (OR)** nếu chỉ cần một điều kiện đúng.
+4. Trong **Thực hiện theo thứ tự**, chọn **Điều khiển → Quạt → Bật**. Có thể thêm **Chờ → 30 giây**, sau đó thêm **Điều khiển → Quạt → Tắt**. Nút × xóa dòng thêm vào.
+5. Đặt thời gian chờ trước khi chạy lại, mặc định 5 giây. Nhấn **Lưu quy tắc**. Kiểm tra công tắc chung và công tắc của quy tắc đang bật.
+6. Trong **Thiết bị**, chọn **Giả lập có người** ở PIR phòng khách rồi đổi nhiệt độ từ 26 lên 31 và rời ô nhập. Kiểm tra quạt và **Lịch sử**. Để thử lại, đưa nhiệt độ xuống 30 hoặc thấp hơn trước khi tăng.
 
-Nhấn một thẻ hoặc nói hay nhập tên kịch bản, chẳng hạn **Đi ngủ** hoặc **Chạy kịch bản về nhà**. Bước đầu chạy ngay. Khoảng cách mặc định giữa hai bước là 1,15 giây. Giao diện hiển thị hành động ngay khi bước bắt đầu, kể cả khi thiết bị đã ở trạng thái đích.
+Với quy tắc thủ công, chọn **Nhấn nút Chạy**, lưu rồi dùng **Chạy** trên thẻ quy tắc hoặc nói **chạy quy tắc** kèm tên. Nút thùng rác xóa một quy tắc. Tắt quy tắc hoặc công tắc chung sẽ hủy các bước đang chờ tương ứng.
 
-| Bước | Về nhà | Đi ngủ | Ra khỏi nhà |
-| --- | --- | --- | --- |
-| 1 | Mở cửa chính | Đóng cửa chính | Tắt TV |
-| 2 | Bật đèn phòng khách | Đóng cửa sổ | Tắt điều hòa |
-| 3 | Đóng cửa sổ | Tắt TV | Tắt đèn ngủ |
-| 4 | Bật điều hòa | Bật đèn ngủ | Tắt đèn phòng khách |
-| 5 | Bật TV | Bật điều hòa | Đóng cửa sổ |
-| 6 | Đóng cửa chính | Tắt đèn phòng khách | Đóng cửa chính |
+## Danh sách automation mẫu
 
-**Về nhà** giữ nguyên đèn ngủ. **Đi ngủ** để đèn ngủ và điều hòa hoạt động. **Ra khỏi nhà** kết thúc ở 0/6. Các kịch bản không thay đổi chế độ ngày đêm. Nhấn lại thẻ đang chạy để dừng. Điều khiển trực tiếp hoặc khởi chạy kịch bản mới hủy các bước còn chờ và giữ các thay đổi đã áp dụng.
+| Quy tắc | Sự kiện và điều kiện | Hành động |
+| --- | --- | --- |
+| Đèn tự bật khi có người + trời tối | PIR phòng khách phát hiện người, độ sáng < 100 lx | Bật đèn phòng khách |
+| Tắt điều hòa khi cửa mở | Cửa chính hoặc cửa sổ chuyển sang mở | Tắt điều hòa và thông báo |
+| Tắt đèn khi phòng trống 10 phút | PIR phòng khách liên tục `clear` 600 giây | Tắt đèn phòng khách và quạt. Có chuyển động thì hủy bộ đếm |
+| Khóa cửa + tắt hết khi ra khỏi nhà | `geofence.exit` và cả hai PIR đều trống | Khóa cửa, tắt thiết bị điện, đóng cửa sổ |
+| Báo cháy khi cảm biến khói kích hoạt | Cảm biến khói chuyển sang `alarm` | Tắt điện, mở cửa sổ, báo động và thông báo đỏ |
+| Hút ẩm khi độ ẩm > 80% | Độ ẩm vượt 80% khi trời không mưa | Bật điều hòa ở chế độ `dry` |
+| Schedule buổi sáng | 07:00 mỗi ngày | Mở rèm, tắt đèn ngủ, bật đèn hành lang 5 phút rồi tắt |
+| Schedule ban đêm | 23:00 mỗi ngày | Tắt đèn phòng khách, khóa cửa, bật điều hòa ở chế độ ngủ 27°C, gió thấp |
 
-## 6. Cấu trúc và luồng dữ liệu
+## Thử lịch, vị trí và cảm biến
 
-```text
-smart-home-3d-demo/
-├── docs/                  Ảnh chụp trình duyệt
-├── public/logo.svg        Biểu tượng ứng dụng
-├── src/
-│   ├── model/
-│   │   ├── apartment.js   Căn hộ, thiết bị động và tọa độ điểm điều khiển
-│   │   ├── kit.js         Hình khối, bề mặt, đồ trang trí và ghép hình học
-│   │   └── view.js        Camera, ánh sáng, kết xuất và hoạt ảnh
-│   ├── home.js            Danh mục, nhận dạng lệnh và bộ chạy kịch bản
-│   ├── icons.js           Ánh xạ tên biểu tượng Lucide
-│   ├── main.js            Giao diện, hội thoại, lịch sử và đồng bộ trạng thái
-│   ├── responsive.css     Bố cục theo kích thước màn hình
-│   ├── style.css          Kiểu hiển thị chính
-│   └── voice.js           Web Speech API và xử lý lỗi micro
-├── tests/                 Kiểm thử quy tắc, kịch bản và sự kiện giọng nói
-├── .gitignore
-├── .vercelignore          Loại tệp tạm và tài liệu khỏi gói tải lên bằng Vercel CLI
-├── index.html
-├── package.json
-├── package-lock.json
-├── README.md
-└── vite.config.js         Tách phần lõi Three.js để trình duyệt lưu đệm
+- Nhấn giờ trên thanh trên cùng để vào **Cài đặt**. Chọn thứ và giờ, nhấn **Đặt giờ**. Lịch nhận `HH:MM` và `*:00` cho đầu mỗi giờ. Đặt 07:00 rồi chọn 60× để thấy đèn hành lang tắt sau khoảng 5 giây thật. **Đặt lại giờ** trở về giờ máy ở 1×. Đặt giờ nhảy đến phút đích, còn các khoảng chờ đo theo thời gian mô phỏng đã chạy.
+- **Khoảng cách tới nhà** từ 0 đến 2.000 m. Dưới 100 m là **Đang ở nhà**, 100–500 m là **Vùng lân cận**, trên 500 m là **Đã rời nhà**. Từ nhà đi qua 500 m phát `geofence.exit`. Khi về dưới 100 m phát `geofence.enter`. Vùng giữa giữ trạng thái lần vượt ngưỡng gần nhất để tránh lặp. Hai nút nhanh đặt 0 hoặc 1.000 m.
+- **Thời tiết** đặt độ sáng ở 900 lx khi nắng, 70 lx khi mưa, 320 lx khi nhiều mây và 12 lx ban đêm. Chọn **Đêm**, sau đó giả lập PIR phòng khách phát hiện người để thử bật đèn. Nút ngày/đêm trong 3D cũng đổi môi trường.
+- Thử **Giả lập khói** hoặc **Giả lập rò nước** ở bếp với âm lượng phù hợp. Nhấn **Xác nhận đã xử lý** để kết thúc cảnh báo. Các tải điện vẫn tắt cho đến khi có lệnh mới.
+
+## Giọng nói và chat
+
+Nhấn micro, cấp quyền và nói sau khi thấy **Đang nghe**. Có thể nhập cùng câu vào ô chat. Hai cách dùng chung parser `vi-VN`, chấp nhận chữ không dấu. Hội thoại hiển thị nguồn và giờ mô phỏng. Nếu một vế của lệnh ghép không hợp lệ, parser từ chối cả câu.
+
+| Mục đích | Câu mẫu |
+| --- | --- |
+| Điều khiển | Bật đèn hành lang · Mở rèm · Tắt ổ cắm · Khóa cửa chính · Mở khóa cửa · Bật camera |
+| Truy vấn | Cửa chính đang mở không? · Nhiệt độ bao nhiêu? · Độ ẩm bao nhiêu? · Có ai trong phòng không? · Kiểm tra khói |
+| Nhiều bước | Bật đèn và mở rèm · Tắt quạt rồi bật điều hòa 26 độ |
+| Automation | Bật automation · Tắt automation · Chạy kịch bản về nhà · Chạy quy tắc Bữa tối |
+| Đồng hồ | Đặt giờ 7h sáng · Đặt giờ 23:00 |
+
+[Ảnh lệnh bật đèn với kết quả nhận dạng giả lập](docs/lenh-giong-noi.png) · [Ảnh cửa sổ mở và điều hòa tự tắt](docs/mo-cua-so.png)
+
+## Kiến trúc và dữ liệu
+
+- `src/home.js` định nghĩa thiết bị, tham số, kịch bản, parser và trạng thái. `home.subscribe` phát sự kiện khi có thay đổi. `src/voice.js` chỉ gửi kết quả nhận dạng cuối cùng.
+- `src/rules.js` chứa dữ liệu mẫu, điều kiện, kiểm tra cấu trúc và mô tả. `src/automation.js` lắng nghe sự kiện, xét lịch mỗi giây, xử lý các phút đã đi qua, bộ đếm liên tục, hành động chờ và cảnh báo. Trigger cảm biến chạy khi biểu thức chuyển từ sai sang đúng. Mỗi quy tắc có `lastTriggeredAt`, có thể đặt `cooldownSeconds` để hạn chế chạy lại.
+- `src/builder.js` tạo biểu mẫu. `src/main.js` kết nối giao diện với engine. `src/devices-ui.js` quản lý thẻ và hotspot. `src/ui.js` dựng lịch sử, thông báo và âm báo.
+- `src/model/mount.js` chờ khung có kích thước và khôi phục khi WebGL hoạt động lại. `view.js` tạo renderer, camera và chiếu tọa độ. `apartment.js` và `kit.js` dựng căn hộ. Sơ đồ SVG có sẵn trong `index.html` nên vẫn hiển thị nếu mô-đun Three.js lỗi.
+- `localStorage` dùng `smart-home-automations` cho danh sách quy tắc, `smart-home-enabled` cho công tắc chung và `smart-home-history` cho lịch sử. Mở lần đầu có 8 quy tắc. Danh sách đã xóa hết vẫn rỗng sau khi tải lại. **Đặt lại toàn bộ** có bước xác nhận và khôi phục dữ liệu mẫu, thiết bị, đồng hồ, xóa lịch sử, hội thoại và quy tắc tự tạo.
+
+## Cách thêm thiết bị
+
+1. Thêm mục có ID duy nhất vào `devices` trong `src/home.js`. Hàm `device` nhận tên, kiểu, phòng, biểu tượng, tọa độ 3D, vị trí phần trăm trên SVG, trạng thái đầu, bí danh và tùy chọn. Khóa đối tượng trở thành `id`. Tên chuẩn được tự thêm vào `voiceAliases`.
+
+```js
+kitchenLight: device('Đèn bếp', 'light', kitchen, 'bulb', [.45, 2.5, -.7], [51, 54], false, ['den phong bep']),
 ```
 
-`parseCommand()` trả về một thiết bị và giá trị hoặc mã kịch bản. Giao diện gọi `home.set()` hay `home.run()`. Mỗi bước phát một sự kiện cho `onChange()` để cập nhật giao diện và gọi `view.update()`. Lớp 3D nội suy chuyển động từ 0 đến 1 rồi ngừng vẽ khi cảnh đứng yên. Các thiết bị, lịch sử và chat vẫn dùng được nếu máy gặp lỗi WebGL.
+2. Dùng `opening` cho cơ cấu mở/đóng. Với cảm biến, khai báo `sensor: true` và `states` theo thứ tự bình thường, kích hoạt hoặc dùng `meter(min, max, unit)`. Bổ sung nhãn mô phỏng và biểu tượng trong `src/devices-ui.js`, `src/icons.js` nếu cần.
+3. Trong `createApartment` tại `src/model/apartment.js`, thêm hình học và hàm cập nhật cùng ID, chẳng hạn `kitchenLight: lightFixture(parts, .45, 2.5, -.7, .7)`. Tọa độ `position3D` và `position2D` dùng chung với bảng thiết bị. Kiểm tra cả hai chế độ.
+4. Cập nhật kịch bản liên quan và kiểm thử trong `tests/`. Danh sách, parser, bộ tạo quy tắc và nhóm tải điện nhận thiết bị theo metadata.
 
-## 7. Kiểm thử và tạo bản phát hành
+## Cách thêm automation rule
+
+Dùng biểu mẫu ở trên để tạo quy tắc cục bộ. Để chia sẻ quy tắc mặc định cho các bản sao mới, thêm phần tử vào mảng `seedRules()` của `src/rules.js`. Ví dụ sau bật quạt khi nhiệt độ vượt 30°C và người dùng ở trong bán kính 100 m.
+
+```js
+rule('warm-home', 'Bật quạt khi nóng', sensor('temperature', 30, '>'),
+  [{ type: 'location', inside: true, radius: 100 }],
+  [set('fan', true), notify('Đã bật quạt')]),
+```
+
+Dữ liệu seed chỉ áp dụng khi chưa có danh sách đã lưu hoặc khi đặt lại. Để thử seed mới mà vẫn giữ quy tắc đang dùng, mở một phiên trình duyệt riêng.
+
+- **Trigger mới** cần nguồn sự kiện trong `src/automation.js`, kiểm tra và mô tả trong `src/rules.js`, cùng trường tương ứng của `src/builder.js`. Hiện có `time`, `sensor`, `device_state`, `geofence`, `manual`.
+- **Điều kiện mới** cần cập nhật `conditionsMet`, `predicateText`, `validRule` và biểu mẫu. Hiện có số, trạng thái, khoảng giờ qua nửa đêm, ngày trong tuần, vị trí và thời tiết.
+- **Hành động mới** cần cập nhật `act`, `actionText`, `validRule`, biểu mẫu và kiểm thử. Hiện có `set`, `value`, `scene`, `notify`, `delay`, `shutdown` và `alarm` dành cho cảnh báo.
+
+## Test, build và triển khai
 
 ```powershell
 npm test
 npm run build
-npm run preview
+npm run preview -- --port 4173 --strictPort
 ```
 
-- `npm test` dùng trình chạy kiểm thử của Node.js. Các bài kiểm tra bao gồm tên lệnh, phân biệt cửa và cửa sổ, thứ tự kịch bản, hủy hẹn giờ và sự kiện nhận dạng giọng nói mô phỏng. Bộ kiểm thử này không truy cập micro.
-- `npm run build` tạo thư mục `dist/`. `npm run preview` phục vụ bản build, thường tại `http://localhost:4173/`. Có thể dùng `npm ci` trong một bản sao sạch để cài theo tệp khóa.
-- Để nghiệm thu trên trình duyệt, kiểm tra đủ sáu bảng thiết bị, thử hai câu lệnh ở mục 4 rồi chạy ba kịch bản. Đối chiếu lịch sử theo thời gian với bảng ở mục 5. Thử dừng một kịch bản giữa chừng để xác nhận các bước sau đã bị hủy.
-- Để kiểm tra micro vật lý, chọn đúng đầu vào của hệ điều hành, cấp quyền cho trang và nói **bật đèn** khi đèn phòng khách đang tắt. Kiểm tra cả câu đã nghe và ánh sáng trên tường cạnh sofa.
+Mở `http://localhost:4173/`. Kiểm thử Node bao gồm parser, Web Speech giả lập, thiết bị, kịch bản, cả 5 trigger, điều kiện, giới hạn lặp, lưu trữ, cảnh báo và fallback. Để kiểm tra giao diện, thử 360, 768 và 1280 px trong DevTools. Mở từng tab, chọn hotspot, tạo quy tắc rồi tải lại. Với Chrome khởi chạy bằng `--disable-webgl`, mở một điểm trên sơ đồ 2D và đối chiếu **Thiết bị**.
 
-## 8. Mã nguồn trên GitHub
+Kho mẫu dùng nhánh `main` cho production. Khi tạo kho riêng, chọn **Use this template**, sao chép kho mới rồi thay tên, logo và các liên kết. Trên Vercel, chọn **Add New → Project**, nhập kho mới và giữ cấu hình Vite với lệnh `npm run build` và đầu ra `dist/`. Nếu đã đăng nhập và liên kết đúng dự án, chạy `vercel --prod --yes`. Kiểm tra URL production và các tệp `/assets/` sau khi hoàn tất. Ứng dụng không cần biến môi trường hay khóa API.
 
-Kho công khai [shirmtry/smart-home-3d-demo](https://github.com/shirmtry/smart-home-3d-demo) dùng nhánh chính `main`. Để xem và chạy mã nguồn trong một thư mục mới, dùng PowerShell rồi làm theo mục 3.
+## Giới hạn đã biết
 
-```powershell
-git clone https://github.com/shirmtry/smart-home-3d-demo.git
-Set-Location -LiteralPath '.\smart-home-3d-demo'
-```
-
-Trước mỗi lần đẩy thay đổi, kiểm tra `git status --short`. Giữ `package-lock.json` và ba ảnh trong `docs/` ở trong kho. Git bỏ qua `node_modules/`, `dist/`, `.local/`, `.vercel/`, `.env*` và `*.log`.
-
-## 9. Dùng làm template
-
-1. Chọn [Tạo kho từ mẫu Nhà Mình](https://github.com/shirmtry/smart-home-3d-demo/generate) hoặc mở [kho mẫu](https://github.com/shirmtry/smart-home-3d-demo) rồi chọn **Use this template → Create a new repository**.
-2. Chọn chủ sở hữu, tên và quyền truy cập. Tạo kho rồi clone **kho mới** về máy.
-3. Đổi tên gói trong `package.json`, tiêu đề trong `index.html` và logo trong `public/logo.svg`. Chạy `npm install` để cập nhật tệp khóa rồi chạy `npm run dev`.
-4. Tùy chỉnh thiết bị và kịch bản theo mục 11. Thay các liên kết demo, kho mẫu và ảnh bằng nội dung của bạn. Nếu muốn chia sẻ kho mới làm mẫu, bật **Settings → General → Template repository**.
-
-## 10. Deploy lên Vercel
-
-[Bản production của Nhà Mình](https://smart-home-3d-demo.vercel.app/) được kết nối với nhánh `main` của [kho GitHub](https://github.com/shirmtry/smart-home-3d-demo). Khi bạn tạo kho từ mẫu, hãy triển khai kho mới để có URL riêng.
-
-1. Đăng nhập Vercel bằng GitHub và cho phép truy cập kho mới.
-2. Chọn **Add New → Project**.
-3. Tìm kho vừa tạo rồi chọn **Import**.
-4. Giữ thư mục gốc chứa `package.json` và cấu hình mặc định của Vite. Script `npm run build` tạo thư mục `dist/`. Ứng dụng không cần biến môi trường hay tệp `vercel.json`.
-5. Chọn **Deploy**, mở URL HTTPS vừa nhận rồi thử các thao tác ở mục 4 và 5.
-
-Nếu dùng Vercel CLI, đăng nhập bằng `vercel login` rồi chạy `vercel --prod --yes` trong thư mục dự án. Tệp `.vercelignore` giữ bộ nhớ đệm, tệp môi trường, bản build cũ, ảnh minh chứng và kiểm thử ở ngoài gói tải lên. Dùng `vercel deploy --dry` để xem danh sách tệp trước khi triển khai.
-
-## 11. Mở rộng
-
-### Thêm một thiết bị
-
-Ví dụ thêm đèn bếp. Dùng cùng một ID `kitchenLight` tại ba vị trí dưới đây.
-
-**Bước 1.** Bổ sung vào đối tượng `devices` trong `src/home.js`. Đặt `aliases` ở dạng chữ thường, không dấu. Dùng `opening: true` cho thiết bị nhận lệnh mở và đóng. Có thể dùng lại biểu tượng trong `src/icons.js` hoặc thêm ánh xạ Lucide mới.
-
-```js
-kitchenLight: {
-  name: 'Đèn bếp', room: 'Bếp', icon: 'bulb',
-  aliases: ['den bep', 'den phong bep'], initial: false,
-},
-```
-
-**Bước 2.** Trong `src/model/apartment.js`, tạo nguồn sáng trước lệnh `return` của `createApartment()`. Thêm hàm cập nhật vào đối tượng trả về. Giá trị `value` thay đổi từ 0 đến 1 trong hoạt ảnh.
-
-```js
-const kitchenLight = new THREE.PointLight('#ffbc68', 0, 3.8)
-kitchenLight.position.set(0.2, 2.25, -1.2)
-parts.add(kitchenLight)
-
-// Thêm dòng sau bên trong đối tượng mà createApartment() trả về
-// kitchenLight(value) { kitchenLight.intensity = value * 5 },
-```
-
-**Bước 3.** Thêm `kitchenLight: [0.2, 2.55, -1.2]` vào `anchors` trong cùng tệp. Giao diện sinh thẻ và điểm điều khiển từ dữ liệu. Thử “bật đèn bếp” và “tắt đèn bếp”. Nếu muốn tắt đèn bếp khi rời nhà, thêm bước tương ứng vào `scenes.away.steps` và sửa giá trị kỳ vọng trong `tests/home.test.js`.
-
-### Thêm một kịch bản
-
-Thêm một thuộc tính vào `scenes` trong `src/home.js`. Mỗi cặp trong `steps` là ID thiết bị và đích trạng thái. `true` là bật hoặc mở, `false` là tắt hoặc đóng.
-
-```js
-movie: {
-  name: 'Xem phim', icon: 'tv',
-  steps: [['window', false], ['light', false], ['tv', true]],
-},
-```
-
-Thẻ mới và lệnh “Xem phim” sẽ được nhận diện tự động. Muốn thay đổi khoảng cách giữa các bước, truyền tham số mili giây thứ hai cho `createHome(onChange, 1500)` trong `src/main.js`. Thêm trường hợp cho `movie` vào bộ kiểm thử, chạy `npm test` và kiểm tra bố cục thẻ trên điện thoại.
-
-## 12. Giới hạn và khắc phục sự cố
-
-| Hiện tượng | Cách xử lý |
-| --- | --- |
-| Không dùng được micro | Mở bằng HTTPS hoặc localhost, cho phép micro ở trình duyệt và hệ điều hành. HTTP qua địa chỉ IP mạng nội bộ có thể bị chặn. |
-| Trình duyệt thiếu Web Speech API | Thử Chrome có hỗ trợ nhận dạng tiếng Việt hoặc dùng ô nhập lệnh. Hỗ trợ tùy hệ điều hành, trình duyệt và ngôn ngữ. |
-| Nhận dạng sai hoặc không có kết quả | Kiểm tra thiết bị đầu vào và mạng. Nói một lệnh ngắn mỗi lần, chờ trạng thái đang nghe. Chỉ kết quả cuối cùng mới điều khiển thiết bị. |
-| Không thấy mô hình | Bật tăng tốc đồ họa, kiểm tra WebGL 2 và tải lại trang. Có thể tiếp tục dùng thẻ Thiết bị. |
-| Mô hình chậm | Đóng bớt trang dùng GPU, bật Giảm chuyển động trong Cài đặt. |
-
-Dịch vụ nhận dạng của trình duyệt có thể truyền âm thanh đến máy chủ và cần Internet. Chỉ cấp quyền khi đồng ý với cách xử lý đó. Ứng dụng không tự ghi tệp âm thanh, lưu transcript lâu dài hay gửi câu lệnh tới máy chủ riêng.
-
-## 13. Tài liệu tham khảo
-
-- [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) và [cách Vercel nhận diện cấu hình build](https://vercel.com/docs/deployments/configure-a-build).
-- [GitHub hướng dẫn bật kho mẫu](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository) và [tạo kho từ template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
-- [MDN về SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) và [quyền sử dụng micro](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+- Web Speech API cần HTTPS hoặc localhost, quyền micro, trình duyệt tương thích và có thể cần mạng. Dịch vụ nhận dạng của trình duyệt có thể gửi âm thanh đến máy chủ. Có thể dùng chat khi thiếu micro hoặc dịch vụ giọng nói.
+- Geofence dùng thanh trượt giả lập, không dùng GPS thật. Cảm biến, thời tiết, ổ cắm, khóa và camera đều là dữ liệu mô phỏng. Chưa kết nối thiết bị IoT thật.
+- Đồng hồ mô phỏng, trạng thái thiết bị, hội thoại và bước chờ chỉ nằm trong phiên trang. Tải lại sẽ khôi phục giờ máy. Đóng trang sẽ dừng automation. Trình duyệt có thể làm chậm hẹn giờ ở tab nền hoặc chặn âm thanh đến khi người dùng tương tác.
+- Quy tắc và nhật ký được lưu riêng trên từng trình duyệt, theo từng địa chỉ. Khi bộ nhớ trang bị chặn, dữ liệu chỉ tồn tại trong phiên.
+- Đồ họa 3D cần WebGL 2. Bật tăng tốc phần cứng hoặc dùng sơ đồ SVG nếu thiết bị không hỗ trợ. Chi tiết lỗi được ghi trong Console.

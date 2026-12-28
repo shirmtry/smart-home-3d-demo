@@ -1,12 +1,16 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { createApartment, anchors } from './apartment.js'
+import { createApartment } from './apartment.js'
+import { deviceList, active } from '../home.js'
 import { drawing, plane } from './kit.js'
 
-export function createView(container, state) {
+export function createView(container, state, onError) {
   const scene = new THREE.Scene()
   const canvas = container.querySelector('canvas')
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  const options = { alpha: true, antialias: true, powerPreference: 'high-performance' }
+  const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl2', { alpha: true })
+  if (!context) throw new Error('Trình duyệt không cấp được ngữ cảnh WebGL 2')
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...options })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -47,17 +51,27 @@ export function createView(container, state) {
   const base = plane(scene, new THREE.MeshBasicMaterial({ map: shadow, transparent: true, opacity: .39, depthWrite: false }), .1, -.605, .108, 15.51, 10.57)
   base.rotation.x = -Math.PI / 2
   const animate = createApartment(scene)
-  const pins = Object.entries(anchors).map(([id, xyz]) => ({
-    point: new THREE.Vector3(...xyz),
+  const pins = deviceList.map(({ id, position3D }) => ({
+    point: new THREE.Vector3(...position3D),
     element: container.querySelector('[data-pin="' + id + '"]'),
   }))
   const coord = new THREE.Vector3()
   let width, height, frame, lastTime, instant = false
-  const target = { ...state, night: false }
-  const current = { ...Object.fromEntries(Object.keys(state).map(id => [id, Number(state[id])])), night: 0 }
+  const target = { ...Object.fromEntries(deviceList.map(({ id }) => [id, Number(active(id, state[id]))])), night: 0 }
+  const current = { ...target }
+  let speed = 2
+  let paused = false
   function draw(time) {
     frame = 0
-    if (!width || !height) return
+    if (!width || !height || paused || context.isContextLost()) return
+    try {
+      renderFrame(time)
+    } catch (error) {
+      paused = true
+      onError(error)
+    }
+  }
+  function renderFrame(time) {
     const dt = Math.min(.08, (time - (lastTime || time - 16)) / 1000)
     lastTime = time
     for (const id in target) {
@@ -70,28 +84,42 @@ export function createView(container, state) {
         requestDraw()
       }
       const v = current[id]
-      if (id !== 'night') animate[id](v * v * (3 - 2 * v))
+      animate[id]?.(v * v * (3 - 2 * v), instant ? 0 : dt, speed)
     }
+    if (target.fan && !instant) requestDraw()
     const night = current.night
     ambient.intensity = 1.88 - 1.12 * night
     ambient.color.set('#fff7ee').lerp(new THREE.Color('#98b5ed'), night)
     sun.intensity = 2.12 - 1.54 * night
     sun.color.set('#fff5dd').lerp(new THREE.Color('#739aff'), night)
     renderer.render(scene, camera)
+    const placed = []
+    const gap = Math.max(...pins.map(({ element }) => element.offsetWidth)) + 4
     for (const { point, element } of pins) {
+      if (element.hidden) continue
       coord.copy(point).project(camera)
-      element.style.left = (coord.x + 1) * width / 2 + 'px'
-      element.style.top = (1 - coord.y) * height / 2 + 'px'
+      const x = (coord.x + 1) * width / 2, y = (1 - coord.y) * height / 2
+      // Separate nearby contacts and controls without moving isolated markers.
+      let px = x, py = y
+      for (let i = 0; i < 96 && placed.some(p => Math.hypot(px - p.x, py - p.y) < gap); i++) {
+        px = x + Math.cos(i * 2.4) * Math.sqrt(i + 1) * gap / 3
+        py = y + Math.sin(i * 2.4) * Math.sqrt(i + 1) * gap / 3
+        px = THREE.MathUtils.clamp(px, gap / 2, width - gap / 2)
+        py = THREE.MathUtils.clamp(py, gap / 2, height - gap / 2)
+      }
+      placed.push({ x: px, y: py })
+      element.style.left = px + 'px'
+      element.style.top = py + 'px'
     }
   }
   function requestDraw() {
-    if (!frame) frame = requestAnimationFrame(draw)
+    if (!frame && !paused) frame = requestAnimationFrame(draw)
   }
   function resize() {
     width = container.clientWidth
     height = container.clientHeight
-    if (!width || !height) return
-    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2, 3000 / width))
+    if (!width || !height || paused) return
+    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1), 2, 3000 / Math.max(width, height)))
     renderer.setSize(width, height, false)
     frameCamera()
     requestDraw()
@@ -116,8 +144,13 @@ export function createView(container, state) {
   new ResizeObserver(resize).observe(container)
   resize()
   return {
-    update(devices, night, reducedMotion) {
-      Object.assign(target, devices, { night })
+    pause() { paused = true },
+    resume() { paused = false; renderer.shadowMap.needsUpdate = true; resize() },
+    update(devices, night, reducedMotion, levels) {
+      for (const { id } of deviceList) target[id] = Number(active(id, devices[id]))
+      target.light *= (levels?.brightness ?? 100) / 100
+      speed = levels?.speed ?? 2
+      target.night = Number(night)
       instant = reducedMotion
       requestDraw()
     },

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { deviceList } from '../home.js'
 import { group, box, cylinder, ball, plant, contact, picture, rug, bake, drawing, plane,
   oak, walnut, ivory, ink, sage, brass } from './kit.js'
 
@@ -204,6 +205,48 @@ function lightFixture(p, x, y, z, scale) {
   }
 }
 
+function standingFan(p) {
+  const stand = group(p, -.52, 0, 2.8)
+  cylinder(stand, ink, 0, .075, 0, .31, .13, .34)
+  cylinder(stand, ivory, 0, .73, 0, .048, 1.29)
+  const hub = group(stand, 0, 1.4, 0)
+  hub.rotation.y = -.9
+  cylinder(hub, '#495e58', 0, 0, -.08, .45, .14).rotation.x = Math.PI / 2
+  const rotor = group(hub)
+  for (let i = 0; i < 4; i++) {
+    const blade = group(rotor)
+    blade.rotation.z = i * Math.PI / 2
+    ball(blade, '#bfe4d6', 0, .22, .018, .097, .19, .03)
+  }
+  ball(hub, ivory, 0, 0, .066, .098, .098, .05)
+  return (value, dt, speed) => { rotor.rotation.z -= dt * value * speed * 4 }
+}
+
+function accessories(parts, door) {
+  const updates = {}
+  for (const item of deviceList) {
+    if (!item.sensor && !['plug', 'camera', 'lock'].includes(item.id)) continue
+    const [x, y, z] = item.position3D
+    const unit = item.id === 'lock' ? group(door, .117, 1.34, .96) : group(parts, x, y, z)
+    if (x < -5 || x > 6) unit.rotation.y = Math.PI / 2
+    if (item.type === 'motion') ball(unit, ivory, 0, 0, 0, .145, .11, .12)
+    else if (item.type === 'smoke') cylinder(unit, ivory, 0, 0, 0, .215, .11)
+    else if (item.type === 'camera') {
+      box(unit, ivory, 0, 0, 0, .36, .22, .24, .055)
+      ball(unit, ink, 0, 0, .12, .087, .087, .052)
+    } else {
+      box(unit, item.id === 'lock' ? ink : ivory, 0, 0, 0, .21, .28, .106, .035)
+      if (item.id === 'plug') {
+        for (const dx of [-.042, .042]) ball(unit, ink, dx, .025, .056, .02, .028, .016)
+      }
+    }
+    const indicator = new THREE.MeshBasicMaterial()
+    ball(unit, indicator, 0, -.058, item.type === 'camera' ? .17 : .099, .036, .028, .032)
+    updates[item.id] = v => indicator.color.set(v > .5 ? (['smoke', 'leak'].includes(item.id) ? '#f22438' : '#ffc43d') : '#19ae90')
+  }
+  return updates
+}
+
 export function createApartment(scene) {
   const solid = group(scene)
   const parts = group(scene)
@@ -239,16 +282,20 @@ export function createApartment(scene) {
     box(frame, ink, .086, -.116, -side * .909, .084, .302, .054, .014)
     return pivot
   })
+  const curtains = [-1, 1].map(side => {
+    const fabric = group(parts, -5.93, 1.51, -.2 + side * 2)
+    for (let i = 0; i < 14; i++) box(fabric, i % 2 ? '#e3ceb0' : ivory, i % 2 * .032, 0, -side * (i + .5) / 7, .07, 2.89, .15, .018)
+    return fabric
+  })
+  cylinder(parts, brass, 3.95, 1.05, 1.47, .035, .68)
   return {
-    light, lamp,
+    ...accessories(parts, door), light, lamp,
+    hallLight: lightFixture(parts, 3.95, 1.39, 1.47, .67),
+    fan: standingFan(parts),
+    curtain(value) { for (const fabric of curtains) fabric.scale.z = 1 - .93 * value },
     tv(value) { tv.color.setScalar(.008 + .992 * value) },
     ac(value) { vent.rotation.x = value * 1.27; led.color.set(value > .5 ? '#06daaa' : '#d7d8d8') },
     door(value) { door.rotation.y = -value * 1.42 },
     window(value) { panes[0].rotation.y = value * 1.17; panes[1].rotation.y = -value * 1.17 },
   }
-}
-
-export const anchors = {
-  light: [-5.66, 2.61, 2.77], window: [-6.17, 2.07, -.2], tv: [-3.74, 2.921, -3.09],
-  ac: [4.05, 3.333, -3.15], lamp: [2.37, 1.977, -2.53], door: [6.24, 2.129, 2.415],
 }

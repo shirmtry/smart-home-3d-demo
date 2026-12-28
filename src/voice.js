@@ -21,6 +21,7 @@ export function setupVoice({ status, result, error }) {
         const text = part[0].transcript.trim()
         if (part.isFinal && text) {
           handled = true
+          status(true, 'Đang xử lý…')
           result(text)
           recognition.stop()
         } else status(true, text || 'Đang nghe…')

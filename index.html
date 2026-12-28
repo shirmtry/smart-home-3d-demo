@@ -8,18 +8,25 @@
     <link rel="icon" href="/logo.svg" />
     <title>Nhà Mình • Nhà thông minh 3D</title>
   </head>
-  <body>
+  <body id="app">
     <header>
       <div class="bar">
         <button class="brand" data-page="model" aria-label="Nhà Mình – Tổng quan"><img src="/logo.svg" alt="" width="41" height="41"/>Nhà Mình</button>
         <nav aria-label="Điều hướng chính">
-          <button data-page="model" aria-current="page"><i data-icon="grid"></i>Tổng quan</button>
+          <button data-page="model" aria-current="page"><i data-icon="box"></i>3D</button>
           <button data-page="devices"><i data-icon="devices"></i>Thiết bị</button>
+          <button data-page="automation"><i data-icon="automation"></i>Automation</button>
           <button data-page="history"><i data-icon="history"></i>Lịch sử</button>
+          <button data-page="settings"><i data-icon="settings"></i>Cài đặt</button>
         </nav>
         <div class="tools">
-          <span class="status"><b></b>Mô phỏng 3D</span>
-          <button id="settings" aria-label="Cài đặt" title="Cài đặt"><i data-icon="settings"></i></button>
+          <div class="clock-control">
+            <button data-page="settings" id="clock" title="Cài đặt đồng hồ"></button>
+            <button id="speed" title="Tua nhanh" aria-label="Tua nhanh"><i data-icon="fast"></i><span>1×</span></button>
+            <button id="real-time" title="Đặt lại giờ" aria-label="Đặt lại giờ"><i data-icon="reset"></i></button>
+          </div>
+          <button id="top-mic" aria-pressed="false" aria-label="Nhấn để nói"><i data-icon="mic"></i><span>Sẵn sàng</span></button>
+          <button id="reset-home" class="reset" title="Đặt lại toàn bộ" aria-label="Đặt lại toàn bộ"><i data-icon="reset"></i><span>Đặt lại toàn bộ</span></button>
         </div>
       </div>
     </header>
@@ -30,8 +37,8 @@
             <div>
               <h1>Căn hộ của tôi</h1>
               <div class="stats">
-                <span title="Nhiệt độ mô phỏng"><i data-icon="temp"></i>26°C</span>
-                <span title="Độ ẩm mô phỏng"><i data-icon="drop"></i>62%</span>
+                <span title="Nhiệt độ mô phỏng"><i data-icon="temp"></i><b id="temp-stat"></b></span>
+                <span title="Độ ẩm mô phỏng"><i data-icon="drop"></i><b id="humidity-stat"></b></span>
                 <span><i data-icon="power"></i><span id="active-count"></span></span>
               </div>
             </div>
@@ -45,11 +52,40 @@
           </div>
           <div id="viewport">
             <canvas aria-label="Căn hộ 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
-            <div id="pins" hidden></div>
+            <div id="floor">
+              <svg viewBox="0 0 1000 600" role="img" aria-label="Mặt bằng căn hộ" xmlns="http://www.w3.org/2000/svg">
+                <rect x="25" y="25" width="950" height="550" rx="16" fill="#f5e3c9" stroke="#566961" stroke-width="14"/>
+                <path d="M630 28V315 M715 373H972" stroke="#566961" stroke-width="13"/>
+                <path d="M25 150V374 M975 415V541" stroke="#87c8ca" stroke-width="17"/>
+                <g fill="#fff9ec" stroke="#c9a982" stroke-width="5">
+                  <rect x="105" y="153" width="302" height="319" rx="20"/>
+                  <rect x="159" y="48" width="170" height="46" rx="9" fill="#49605b"/>
+                  <rect x="154" y="413" width="238" height="114" rx="22" fill="#8bb3a0"/>
+                  <rect x="154" y="332" width="77" height="169" rx="16" fill="#8bb3a0"/>
+                  <circle cx="284" cy="296" r="53" fill="#dbac7a"/>
+                  <rect x="440" y="53" width="165" height="78" rx="8" fill="#a1bdac"/>
+                  <rect x="440" y="209" width="165" height="76" rx="12"/>
+                  <rect x="709" y="76" width="180" height="245" rx="15"/>
+                  <path d="M710 141H888 M710 249H888" stroke="#ce825d" stroke-width="24"/>
+                  <rect x="724" y="394" width="119" height="49" rx="6" fill="#daa679"/>
+                </g>
+                <g fill="#405954" font-size="24" font-weight="600" text-anchor="middle">
+                  <text x="255" y="205">Phòng khách</text><text x="520" y="257">Bếp</text>
+                  <text x="800" y="205">Phòng ngủ</text><text x="747" y="532">Hành lang</text>
+                </g>
+              </svg>
+              <div id="pins" hidden></div>
+            </div>
             <p id="loading">Đang dựng căn hộ…</p>
           </div>
           <div class="view-footer">
-            <div class="gesture"><i data-icon="move"></i>Kéo để xoay<span>·</span>Cuộn để thu phóng</div>
+            <span id="plan-note" hidden>Sơ đồ 2D · Chọn biểu tượng để điều khiển</span>
+            <div class="gesture"><i data-icon="move"></i>Kéo để xoay</div>
+            <div id="layers" aria-label="Lớp thiết bị">
+              <button data-layer="all" aria-pressed="true">Tất cả</button>
+              <button data-layer="controls" aria-pressed="false">Điều khiển</button>
+              <button data-layer="sensors" aria-pressed="false">Cảm biến</button>
+            </div>
             <div class="camera">
               <button data-camera="out" aria-label="Thu nhỏ" title="Thu nhỏ"><i data-icon="minus"></i></button>
               <button data-camera="in" aria-label="Phóng to" title="Phóng to"><i data-icon="plus"></i></button>
@@ -63,12 +99,55 @@
             <button id="close-panel" aria-label="Đóng thông tin"><i data-icon="close"></i></button>
             <div id="panel-description"></div>
             <div class="panel-bottom"><span id="panel-state"></span><button id="toggle-device" role="switch"></button></div>
+            <div id="panel-options"></div>
           </section>
         </div>
-        <section id="devices" class="sheet" hidden><h1>Thiết bị</h1><div id="device-list"></div></section>
+        <section id="devices" class="sheet" hidden>
+          <div class="heading"><h1>Thiết bị</h1><span class="chip" id="device-count"></span></div>
+          <p class="hint">Chọn công tắc để điều khiển. Dùng nút Giả lập hoặc nhập số để thử cảm biến.</p>
+          <div id="device-list"></div>
+        </section>
+        <section id="automation" class="sheet" hidden>
+          <div class="heading"><h1>Automation</h1><button id="add-rule" class="primary"><i data-icon="plus"></i>Thêm rule mới</button></div>
+          <div class="block switch-row">
+            <div><h2 id="rule-count"></h2><p class="hint">Cảnh báo an ninh luôn hoạt động.</p></div>
+            <button id="all-rules" role="switch" aria-label="Bật/tắt tất cả automation"><span></span><span class="switch"></span></button>
+          </div>
+          <div id="rules"></div>
+        </section>
+        <section id="settings" class="sheet" hidden>
+          <h1>Cài đặt</h1>
+          <div class="block">
+            <h2><i data-icon="clock"></i>Đồng hồ mô phỏng</h2>
+            <div class="inline"><output id="sim-time"></output><button class="subtle" id="clock-reset">Đặt lại giờ</button></div>
+            <form class="inline" id="seek">
+              <select id="day" aria-label="Ngày trong tuần"></select>
+              <input id="set-hour" type="time" required aria-label="Giờ mô phỏng" value="07:00" />
+              <button class="primary" type="submit">Đặt giờ</button>
+            </form>
+            <div class="inline">Tua nhanh <button data-rate="1">1×</button><button data-rate="10">10×</button><button data-rate="60">60×</button></div>
+          </div>
+          <div class="block">
+            <h2><i data-icon="location"></i>Vị trí giả lập</h2>
+            <div class="inline"><label for="distance">Khoảng cách tới nhà</label><output id="distance-text"></output></div>
+            <input id="distance" type="range" min="0" max="2000" value="0" />
+            <div class="zones"><span>0 m</span><span>2.000 m</span></div>
+            <div class="inline"><strong id="zone" class="chip"></strong><button class="subtle" data-distance="0">Về nhà</button><button class="subtle" data-distance="1000">Rời nhà</button></div>
+          </div>
+          <div class="block">
+            <h2><i data-icon="weather"></i>Môi trường</h2>
+            <div class="inline"><label for="weather">Thời tiết</label><select id="weather"></select><output id="lux-stat"></output></div>
+            <p class="hint">Thời tiết thay đổi độ sáng ngoài trời. Chỉnh từng cảm biến trong Thiết bị.</p>
+          </div>
+          <div class="block">
+            <h2><i data-icon="sliders"></i>Hiển thị</h2>
+            <label class="inline"><input type="checkbox" id="show-pins" checked /> Hiện điểm điều khiển</label>
+            <label class="inline"><input type="checkbox" id="reduce" /> Giảm chuyển động</label>
+          </div>
+        </section>
         <section id="history" class="sheet" hidden>
           <div class="heading"><h1>Lịch sử hoạt động</h1><button class="subtle" id="clear-history">Xóa lịch sử</button></div>
-          <p id="empty">Chưa có hoạt động trong phiên này.</p><ol id="log"></ol>
+          <p id="empty">Chưa có hoạt động.</p><ol id="log"></ol>
         </section>
         <section class="scenarios">
           <div class="heading"><h2>Kịch bản nhanh</h2><output id="progress"></output></div>
@@ -85,9 +164,9 @@
           <div class="greeting bubble">Xin chào! 👋 Mình có thể giúp gì cho ngôi nhà của bạn?</div>
           <div id="suggestions">
             <p>Thử nói hoặc nhập</p>
-            <button><i data-icon="bulb"></i>Bật đèn<i data-icon="arrow"></i></button>
-            <button><i data-icon="window"></i>Mở cửa sổ<i data-icon="arrow"></i></button>
-            <button><i data-icon="sleep"></i>Đi ngủ<i data-icon="arrow"></i></button>
+            <button><i data-icon="bulb"></i>Bật đèn và mở rèm<i data-icon="arrow"></i></button>
+            <button><i data-icon="drop"></i>Độ ẩm bao nhiêu?<i data-icon="arrow"></i></button>
+            <button><i data-icon="clock"></i>Đặt giờ 7h sáng<i data-icon="arrow"></i></button>
           </div>
           <div id="transcript" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div>
         </div>
@@ -105,12 +184,32 @@
         </form>
       </aside>
     </main>
-    <dialog aria-labelledby="settings-title">
-      <div class="heading"><h2 id="settings-title">Cài đặt</h2><button id="close-settings" aria-label="Đóng cài đặt"><i data-icon="close"></i></button></div>
-      <label>Hiện điểm điều khiển <input type="checkbox" id="show-pins" checked /></label>
-      <label>Giảm chuyển động <input type="checkbox" id="reduce" /></label>
-      <button class="subtle" id="reset-home">Đặt lại trạng thái căn hộ</button>
-      <p>Đây là căn hộ mô phỏng. Nhiệt độ và độ ẩm là số liệu minh họa. Lịch sử chỉ có trong phiên này.</p>
+    <dialog id="builder" aria-labelledby="builder-title">
+      <form id="rule-form">
+        <div class="heading"><h2 id="builder-title">Thêm rule mới</h2><button type="button" data-close aria-label="Đóng"><i data-icon="close"></i></button></div>
+        <label>Tên quy tắc<input id="rule-name" required maxlength="80" placeholder="VD. Làm mát khi trời nóng" /></label>
+        <fieldset><legend>1 · Khi</legend><div id="trigger-fields"></div></fieldset>
+        <fieldset><legend>2 · Nếu</legend>
+          <select id="logic" aria-label="Kết hợp điều kiện"><option value="AND">Tất cả điều kiện (AND)</option><option value="OR">Một trong các điều kiện (OR)</option></select>
+          <div id="condition-fields"></div><button type="button" id="add-condition" class="subtle">+ Điều kiện</button>
+        </fieldset>
+        <fieldset><legend>3 · Thực hiện theo thứ tự</legend><div id="action-fields"></div><button type="button" id="add-action" class="subtle">+ Hành động</button></fieldset>
+        <label>Chờ trước khi chạy lại (giây)<input type="number" min="0" max="86400" id="cooldown" value="5" required /></label>
+        <p id="form-error" role="alert"></p>
+        <div class="inline"><button type="button" data-close class="subtle">Hủy</button><button class="primary" id="save-rule" type="submit">Lưu quy tắc</button></div>
+      </form>
+    </dialog>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <h2 id="reset-title">Đặt lại toàn bộ?</h2>
+      <p>Xóa lịch sử, hội thoại và quy tắc tự tạo. Khôi phục 8 quy tắc mẫu, thiết bị và giờ thực.</p>
+      <div class="inline"><button class="subtle" data-close>Hủy</button><button class="primary" id="confirm-reset">Đặt lại toàn bộ</button></div>
+    </dialog>
+    <div id="toasts" role="status" aria-live="polite"></div>
+    <dialog id="alarm" aria-labelledby="alarm-title" role="alertdialog">
+      <i data-icon="alert"></i><strong>CẢNH BÁO MÔ PHỎNG</strong>
+      <h1 id="alarm-title"></h1>
+      <p>Đã tắt thiết bị điện và mở cửa sổ.</p>
+      <button id="acknowledge">Xác nhận đã xử lý</button>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

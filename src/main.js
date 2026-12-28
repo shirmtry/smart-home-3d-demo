@@ -3,120 +3,141 @@ import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import './style.css'
+import './controls.css'
 import './responsive.css'
 import { icon } from './icons.js'
-import { createHome, devices, scenes, parseCommand, verb, describe } from './home.js'
+import { createHome, devices, scenes, parseCommand, verb, describe, active, settings, normalize } from './home.js'
+import { createEngine } from './automation.js'
+import { days, hhmm, weather, ruleText, zone } from './rules.js'
+import { setupBuilder } from './builder.js'
 import { setupVoice } from './voice.js'
-
-const $ = selector => document.querySelector(selector)
-const all = selector => document.querySelectorAll(selector)
-const home = createHome(onChange)
-const panel = $('#panel')
-const chat = $('#transcript')
-const log = $('#log')
-const dialog = $('dialog')
-let selected, view, night = false
-let progressTimer, scenarioMessage
-
-function el(tag, className, text) {
-  const node = document.createElement(tag)
-  node.className = className
-  if (text) node.textContent = text
-  return node
-}
-
-function badge(symbol) {
-  const node = el('span', 'badge')
-  node.append(icon(symbol))
-  return node
-}
-
-function caption(name, info) {
-  const node = el('span', 'caption')
-  node.append(el('strong', '', name), el('small', '', info))
-  return node
-}
+import { mountModel } from './model/mount.js'
+import { deviceControls } from './devices-ui.js'
+import { $, all, el, badge, caption, notify, addLog, showAlarm, highlight } from './ui.js'
 
 for (const slot of all('[data-icon]')) slot.replaceWith(icon(slot.dataset.icon))
 for (const wave of all('.wave')) {
   const pattern = [4, 8, 13, 8, 16, 22, 11, 17, 30, 21, 13, 24, 37, 27, 14, 23, 10, 6]
   pattern.forEach((h, i) => {
-    const bar = el('b', '')
+    const bar = el('b')
     bar.style.height = h + 'px'
     bar.style.animationDelay = -i * .12 + 's'
     wave.append(bar)
   })
 }
+const home = createHome()
+const controls = deviceControls(home, update)
+let storage, view, night = false, scenarioMessage, progressTimer
+try { storage = window.localStorage } catch { notify('Trình duyệt đã chặn bộ nhớ cục bộ.', 'danger') }
+const engine = createEngine(home, { storage, notify, onLog: addLog, onAlert: showAlarm, highlight })
+const chat = $('#transcript')
+addLog(null)
+engine.history.slice().reverse().forEach(addLog)
+$('#clear-history').onclick = engine.clearHistory
+$('#acknowledge').onclick = engine.acknowledge
 
-function closePanel() {
-  if (selected) {
-    const pin = $('[data-pin="' + selected + '"]')
-    pin.setAttribute('aria-expanded', 'false')
-    if (panel.contains(document.activeElement)) pin.focus({ preventScroll: true })
+function renderRules() {
+  const list = $('#rules')
+  list.replaceChildren()
+  const count = engine.rules.filter(r => r.enabled).length
+  $('#rule-count').textContent = engine.enabled ? count + '/' + engine.rules.length + ' quy tắc đang bật' : 'Đã tắt automation'
+  $('#all-rules').setAttribute('aria-checked', engine.enabled)
+  $('#all-rules span').textContent = engine.enabled ? 'Tắt tất cả' : 'Bật tất cả'
+  if (!engine.rules.length) list.append(el('p', 'hint', 'Chưa có quy tắc. Chọn Thêm rule mới để bắt đầu.'))
+  for (const rule of engine.rules) {
+    const row = el('article', 'rule block')
+    row.dataset.rule = rule.id
+    const symbol = { time: 'clock', sensor: 'motion', geofence: 'location', manual: 'play', device_state: 'devices' }[rule.trigger.type]
+    const body = caption(rule.name, ruleText(rule))
+    const toggle = el('button')
+    toggle.setAttribute('role', 'switch')
+    toggle.setAttribute('aria-label', rule.name)
+    toggle.setAttribute('aria-checked', rule.enabled)
+    toggle.append(el('span', 'switch'))
+    toggle.onclick = () => { engine.changeRule(rule.id, !rule.enabled); renderRules() }
+    const remove = el('button', 'delete')
+    remove.setAttribute('aria-label', 'Xóa ' + rule.name)
+    remove.append(icon('trash'))
+    remove.onclick = () => { engine.changeRule(rule.id); renderRules() }
+    if (rule.trigger.type === 'manual') {
+      const run = el('button', 'subtle', 'Chạy')
+      run.disabled = !engine.enabled || !rule.enabled
+      run.onclick = () => { if (!engine.manual(rule.id)) notify('Chưa thỏa điều kiện hoặc đang trong thời gian chờ.') }
+      body.append(run)
+    }
+    row.append(badge(rule.trigger.id ? devices[rule.trigger.id].icon : symbol), body, toggle, remove)
+    list.append(row)
   }
-  selected = null
-  panel.hidden = true
 }
-for (const [id, device] of Object.entries(devices)) {
-  const pin = el('button', 'pin')
-  pin.dataset.pin = id
-  pin.setAttribute('aria-controls', 'panel')
-  pin.setAttribute('aria-expanded', 'false')
-  pin.append(icon(device.icon))
-  pin.onclick = () => {
-    const previous = selected
-    closePanel()
-    if (id === previous) return
-    selected = id
-    pin.setAttribute('aria-expanded', 'true')
-    $('#panel-description').replaceChildren(badge(device.icon), caption(device.name, device.room))
-    panel.classList.toggle('left', id === 'door')
-    panel.hidden = false
-    update()
-    $('#toggle-device').focus({ preventScroll: true })
-  }
-  $('#pins').append(pin)
-  const card = el('button', 'device')
-  card.dataset.device = id
-  card.setAttribute('role', 'switch')
-  card.append(badge(device.icon), caption(device.name, device.room), el('span', 'switch'))
-  card.onclick = () => home.set(id, !home.state[id], 'Thiết bị')
-  $('#device-list').append(card)
+function automation(value) {
+  engine.setEnabled(value)
+  renderRules()
+  return (value ? 'Đã bật' : 'Đã tắt') + ' automation.'
 }
-$('#toggle-device').onclick = () => home.set(selected, !home.state[selected], 'Mô hình 3D')
-$('#close-panel').onclick = closePanel
-$('canvas').addEventListener('click', closePanel)
+$('#all-rules').onclick = () => notify(automation(!engine.enabled))
+setupBuilder(rule => {
+  if (!engine.addRule(rule)) return false
+  renderRules()
+  $('#automation').scrollTop = $('#automation').scrollHeight
+  notify('Đã thêm · ' + rule.name)
+  return true
+})
+
+function updateClock() {
+  const date = engine.date
+  const display = days[date.getDay()] + ' ' + hhmm(date)
+  $('#clock').textContent = display
+  $('#sim-time').textContent = display + ' · ' + date.toLocaleDateString('vi-VN')
+  $('#speed span').textContent = engine.rate + '×'
+  for (const button of all('[data-rate]')) button.setAttribute('aria-pressed', +button.dataset.rate === engine.rate)
+}
+function setRate(rate) { engine.setRate(rate); updateClock() }
+function resetTime() { engine.resetTime(); $('#day').value = engine.date.getDay(); updateClock() }
+function setTime(hour, minute, day) {
+  engine.setTime(hour, minute, day)
+  $('#day').value = engine.date.getDay()
+  $('#set-hour').value = hhmm(engine.date)
+  updateClock()
+}
+days.forEach((name, i) => $('#day').add(new Option(name, i)))
+$('#day').value = engine.date.getDay()
+$('#seek').onsubmit = event => {
+  event.preventDefault()
+  setTime(...$('#set-hour').value.split(':').map(Number), +$('#day').value)
+}
+$('#real-time').onclick = $('#clock-reset').onclick = resetTime
+$('#speed').onclick = () => setRate(engine.rate === 1 ? 10 : engine.rate === 10 ? 60 : 1)
+for (const button of all('[data-rate]')) button.onclick = () => setRate(+button.dataset.rate)
+function locate(meters) {
+  engine.setDistance(meters)
+  $('#distance').value = meters
+  $('#distance-text').textContent = meters + ' m'
+  $('#zone').textContent = zone(meters)
+}
+$('#distance').oninput = event => locate(event.target.valueAsNumber)
+for (const button of all('[data-distance]')) button.onclick = () => locate(+button.dataset.distance)
+for (const [key, [name]] of Object.entries(weather)) $('#weather').add(new Option(name, key))
+function changeWeather(value) {
+  night = value === 'night'
+  $('#weather').value = value
+  engine.setWeather(value)
+  update()
+}
+$('#weather').onchange = event => changeWeather(event.target.value)
+
 for (const [key, scene] of Object.entries(scenes)) {
   const button = el('button', 'scene')
   button.dataset.scene = key
   button.title = scene.steps.map(step => describe(...step)).join(' → ')
-  const control = el('span', 'play')
-  button.append(badge(scene.icon), caption(scene.name, scene.steps.length + ' hành động'), control)
+  button.append(badge(scene.icon), caption(scene.name, ''), el('span', 'play'))
   button.onclick = () => {
     if (home.sequence?.key === key) home.stop()
     else startScenario(key)
   }
   $('#scenario-list').append(button)
 }
-
 function update() {
-  const count = Object.values(home.state).filter(Boolean).length
-  $('#active-count').textContent = count + '/' + Object.keys(devices).length + ' thiết bị hoạt động'
-  for (const [id, value] of Object.entries(home.state)) {
-    const name = devices[id].name
-    const label = verb(id, value)
-    const pin = $('[data-pin="' + id + '"]')
-    const card = $('[data-device="' + id + '"]')
-    pin.dataset.on = value
-    pin.setAttribute('aria-label', name + ' · ' + label)
-    card.setAttribute('aria-checked', value)
-    card.querySelector('small').textContent = devices[id].room + ' · ' + label
-    if (id === selected) {
-      $('#panel-state').textContent = 'Trạng thái · ' + label
-      $('#toggle-device').setAttribute('aria-label', describe(id, !value))
-      $('#toggle-device').setAttribute('aria-checked', value)
-    }
-  }
+  controls.update()
   for (const button of all('.scene')) {
     const key = button.dataset.scene
     const scene = scenes[key]
@@ -129,74 +150,72 @@ function update() {
   }
   $('#model').classList.toggle('night', night)
   for (const button of all('[data-mode]')) button.setAttribute('aria-pressed', night === (button.dataset.mode === 'night'))
-  view?.update(home.state, night, $('#reduce').checked)
+  view?.update(home.state, night, $('#reduce').checked, home.levels)
 }
-
-function record(event) {
-  const item = el('li', '')
-  const now = new Date().toLocaleTimeString('vi-VN', { hour12: false })
-  const message = event.type === 'device' ? describe(event.id, event.value) : 'Đặt lại căn hộ'
-  item.append(badge(devices[event.id]?.icon || 'home'), caption(message, event.source || 'Cài đặt'), el('time', '', now))
-  log.prepend(item)
-  if (log.children.length > 100) log.lastElementChild.remove()
-  $('#empty').hidden = true
-  $('#clear-history').disabled = false
-}
-$('#clear-history').onclick = () => {
-  log.replaceChildren()
-  $('#empty').hidden = false
-  $('#clear-history').disabled = true
-}
-$('#clear-history').disabled = true
-
-function onChange(event) {
+home.subscribe(event => {
   update()
-  if (event.type === 'device' || event.type === 'reset') record(event)
-  if (event.type === 'reset') $('#progress').textContent = ''
-  const current = home.sequence
-  const progress = $('#progress')
-  if (current) {
+  const current = home.sequence, progress = $('#progress')
+  if (current && event.type === 'device') {
     clearTimeout(progressTimer)
     const scene = scenes[current.key]
     progress.textContent = current.index + '/' + scene.steps.length + ' · ' + describe(event.id, event.value)
     if (scenarioMessage) scenarioMessage.textContent = scene.name + ' · ' + progress.textContent
-  } else if (event.key) {
+  } else if (event.type === 'finish' || event.type === 'cancel') {
     const end = event.type === 'cancel' ? 'Đã dừng' : 'Đã hoàn tất'
     progress.textContent = end + ' · ' + scenes[event.key].name
     if (scenarioMessage) scenarioMessage.textContent = end + ' kịch bản “' + scenes[event.key].name + '”.'
     scenarioMessage = null
     progressTimer = setTimeout(() => { progress.textContent = '' }, 3200)
   }
-}
-
+})
 function startScenario(key) {
   home.stop()
   scenarioMessage = message('Đang chạy ' + scenes[key].name)
-  home.run(key)
+  engine.manual('scene-' + key)
 }
-
 function message(text, user = false, voice = false) {
   $('#suggestions').hidden = true
-  const bubble = el('div', 'bubble' + (user ? ' user' : ''), text)
-  if (voice) bubble.prepend(icon('audio'))
+  const bubble = el('div', 'bubble' + (user ? ' user' : ''))
+  if (voice) bubble.append(icon('audio'))
+  const content = el('span', '', text)
+  bubble.append(content, el('time', '', (user ? (voice ? 'Giọng nói' : 'Tin nhắn') + ' · ' : '') + hhmm(engine.date)))
   chat.append(bubble)
   const container = $('.conversation')
   container.scrollTop = container.scrollHeight
-  return bubble
+  return content
+}
+function answer(id) {
+  if (id === 'occupancy') return active('pirHall', home.state.pirHall) || active('pirLiving', home.state.pirLiving) ? 'Có người trong nhà.' : 'Chưa phát hiện người trong nhà.'
+  let result = devices[id].name + ' · ' + verb(id, home.state[id])
+  if (id === 'ac' && home.state.ac) result += ' · ' + home.levels.acTemp + '°C · ' + settings.mode.options[home.levels.mode]
+  return result
+}
+function execute(command, source) {
+  if (command.scene) { startScenario(command.scene); return }
+  if (command.manual) {
+    const rule = engine.rules.find(r => r.trigger.type === 'manual' && normalize(r.name) === command.manual)
+    if (!rule) return message('Không tìm thấy quy tắc thủ công có tên này.')
+    return message(engine.manual(rule.id) ? 'Đã chạy “' + rule.name + '”.' : 'Quy tắc đang tắt, chưa đủ điều kiện hoặc đang trong thời gian chờ.')
+  }
+  if (command.query) return message(answer(command.query))
+  if ('automation' in command) return message(automation(command.automation))
+  if (command.time) { setTime(...command.time); return message('Đã đặt giờ ' + hhmm(engine.date) + '.') }
+  home.set(command.id, command.value, source)
+  if (command.acTemp) home.adjust('acTemp', command.acTemp, source)
+  const action = describe(command.id, command.value)
+  message('Đã ' + action[0].toLowerCase() + action.slice(1) + (command.acTemp ? ' ' + command.acTemp + '°C' : '') + '.')
 }
 function submit(input, voice = false) {
   const text = input.trim()
-  if (!text) return
+  if (!text || engine.alert) return
   message(text, true, voice)
   const command = parseCommand(text)
   if (!command) {
-    message('Mình chưa hiểu lệnh này. Hãy thử “Bật đèn”, “Mở cửa sổ” hoặc “Về nhà”.')
+    message('Tôi chưa hiểu. Thử “bật đèn”, “kiểm tra khói” hoặc “nhiệt độ bao nhiêu?”.')
+    notify('Chưa nhận ra lệnh. Xem gợi ý trong Trợ lý ảo.', 'error')
     return
   }
-  if (command.scene) return startScenario(command.scene)
-  home.set(command.id, command.value, voice ? 'Giọng nói' : 'Tin nhắn')
-  const action = describe(command.id, command.value)
-  message('Đã ' + action[0].toLowerCase() + action.slice(1) + '.')
+  for (const step of command.steps || [command]) execute(step, voice ? 'Giọng nói' : 'Tin nhắn')
 }
 $('#chat').onsubmit = event => {
   event.preventDefault()
@@ -211,31 +230,33 @@ $('#clear-chat').onclick = () => {
   $('#suggestions').hidden = false
   scenarioMessage = null
 }
-$('#mic').onclick = setupVoice({
+$('#top-mic').onclick = $('#mic').onclick = setupVoice({
   result: text => submit(text, true),
-  error: text => message(text),
-  status(active, text) {
-    $('.voice').classList.toggle('listening', active)
-    $('#mic').setAttribute('aria-pressed', active)
-    $('#mic').setAttribute('aria-label', active ? 'Dừng nghe' : 'Nhấn để nói')
-    $('#mic').replaceChildren(icon(active ? 'stop' : 'mic'))
+  error: text => { message(text); notify(text, 'error') },
+  status(listening, text) {
+    $('.voice').classList.toggle('listening', listening)
+    for (const button of [$('#top-mic'), $('#mic')]) {
+      button.setAttribute('aria-pressed', listening)
+      button.setAttribute('aria-label', listening ? 'Dừng nghe' : 'Nhấn để nói')
+      button.replaceChildren(icon(listening ? 'stop' : 'mic'))
+    }
+    $('#top-mic').append(el('span', '', !listening ? 'Sẵn sàng' : text === 'Đang nghe…' ? 'Đang nghe' : 'Đang xử lý'))
     $('#voice-status').textContent = text || 'Nhấn để nói'
   },
 })
-
 for (const link of all('[data-page]')) link.onclick = () => {
-  closePanel()
+  controls.close()
   for (const tab of all('nav button')) {
-    const active = tab.dataset.page === link.dataset.page
-    $('#' + tab.dataset.page).hidden = !active
-    if (active) tab.setAttribute('aria-current', 'page')
+    const current = tab.dataset.page === link.dataset.page
+    $('#' + tab.dataset.page).hidden = !current
+    if (current) tab.setAttribute('aria-current', 'page')
     else tab.removeAttribute('aria-current')
   }
+  $('.scenarios').hidden = link.dataset.page !== 'model'
+  if (link.dataset.page === 'settings') $('#day').value = engine.date.getDay()
+  window.scrollTo(0, 0)
 }
-for (const button of all('[data-mode]')) button.onclick = () => {
-  night = button.dataset.mode === 'night'
-  update()
-}
+for (const button of all('[data-mode]')) button.onclick = () => changeWeather(button.dataset.mode === 'night' ? 'night' : 'sun')
 for (const button of all('[data-camera]')) button.onclick = () => view?.camera(button.dataset.camera)
 $('#expand').onclick = () => {
   const expanded = document.body.classList.toggle('expanded')
@@ -245,31 +266,50 @@ $('#expand').onclick = () => {
   $('#expand').title = label
 }
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || dialog.open) return
-  if (selected) closePanel()
+  if (event.key !== 'Escape' || $('dialog[open]')) return
+  if (!$('#panel').hidden) controls.close()
   else if (document.body.classList.contains('expanded')) $('#expand').click()
 })
-$('#settings').onclick = () => dialog.showModal()
-$('#close-settings').onclick = () => dialog.close()
+for (const button of all('[data-close]')) button.onclick = () => button.closest('dialog').close()
 $('#show-pins').onchange = event => {
-  closePanel()
-  $('#pins').hidden = !event.target.checked || !view
+  controls.close()
+  $('#pins').hidden = !event.target.checked
+  update()
 }
-$('#reduce').checked = matchMedia('(prefers-reduced-motion: reduce)').matches
 $('#reduce').onchange = update
-$('#reset-home').onclick = () => {
-  night = false
-  view?.camera('reset')
-  home.reset()
-  dialog.close()
+function refresh() {
+  $('#weather').value = engine.sky
+  $('#reduce').checked = matchMedia('(prefers-reduced-motion: reduce)').matches
+  $('#day').value = engine.date.getDay()
+  locate(engine.distance)
+  renderRules()
+  updateClock()
+  update()
 }
-update()
-import('./model/view.js').then(({ createView }) => {
-  view = createView($('#viewport'), home.state)
+$('#reset-home').onclick = () => $('#reset-dialog').showModal()
+$('#confirm-reset').onclick = () => {
+  $('#reset-dialog').close()
+  night = false
+  $('#show-pins').checked = true
+  $('#pins').hidden = !$('#loading').hidden
+  $('#set-hour').value = '07:00'
+  view?.camera('reset')
+  engine.reset()
+  controls.reset()
+  $('#clear-chat').click()
+  $('#progress').textContent = $('#chat input').value = ''
+  $('#toasts').replaceChildren()
+  refresh()
+  notify('Đã đặt lại căn hộ')
+}
+refresh()
+engine.tick()
+setInterval(() => { engine.tick(); updateClock() }, 1000)
+mountModel($('#viewport'), home.state, renderer => {
+  view = renderer
   $('#loading').hidden = true
   $('#pins').hidden = !$('#show-pins').checked
+  $('.camera').hidden = $('.gesture').hidden = !view
+  $('#plan-note').hidden = !!view
   update()
-}).catch(error => {
-  console.error(error)
-  $('#loading').textContent = 'Chưa tải được mô hình. Hãy kiểm tra WebGL 2 hoặc dùng mục Thiết bị để điều khiển.'
 })

@@ -34,22 +34,19 @@ button:hover:not(:disabled) { color: var(--teal); }
 svg { flex: none; display: block; }
 header { background: #fff; border-bottom: 1px solid var(--line); }
 .bar, main { width: min(100%, 1920px); margin: auto; padding-inline: var(--gap); }
-.bar, .tools, nav, .status, .heading, .summary, .stats, .stats > span, .display-options, .mode, .view-footer,
-.gesture, .camera, .chat-header, .voice-row, #chat, .wave, .panel-bottom, #panel-description, dialog label, #log li {
+.bar, .tools, nav, .heading, .summary, .stats, .stats > span, .display-options, .mode, .view-footer,
+.gesture, .camera, .chat-header, .voice-row, #chat, .wave, .panel-bottom, #panel-description, #log li {
   display: flex; align-items: center;
 }
-.bar, .heading, .summary, .view-footer, .panel-bottom, dialog label { justify-content: space-between; }
+.bar, .heading, .summary, .view-footer, .panel-bottom { justify-content: space-between; }
 .bar { height: calc(var(--head) - 1px); }
 .brand { gap: 11px; font-weight: 700; font-size: 23px; letter-spacing: -.06em; }
-nav { height: 100%; gap: clamp(18px, 2.8vw, 48px); }
-nav button { height: 100%; position: relative; gap: 9px; font-size: 14px; font-weight: 500; color: var(--muted); }
+nav { height: 100%; gap: clamp(14px, 1.6vw, 32px); }
+nav button { height: 100%; position: relative; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 nav button[aria-current] { font-weight: 600; color: var(--teal); }
 nav button[aria-current]::after { content: ''; position: absolute; height: 3px; background: var(--teal); border-radius: 2px; inset: auto 0 -1px; }
-.tools { gap: 22px; }
-.status { gap: 9px; font-size: 13px; font-weight: 500; color: #536a68; }
-.status b { width: 8px; height: 8px; border-radius: 100%; background: #22b48a; box-shadow: 0 0 0 4px #e3f6f0; }
-#settings { width: 39px; height: 39px; border-radius: 50%; border: 1px solid var(--line); }
-#settings:hover, #clear-chat:hover, .camera button:hover, #close-panel:hover { background: #f0f6f5; }
+.tools { gap: 14px; }
+#clear-chat:hover, .camera button:hover, #close-panel:hover { background: #f0f6f5; }
 main {
   height: calc(100dvh - var(--head)); min-height: 635px;
   padding-block: var(--pad); display: grid; grid-template-columns: minmax(0,1fr) clamp(335px, 27.2vw, 438px); gap: var(--gap);
@@ -57,6 +54,7 @@ main {
 .workspace { min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; }
 .dashboard { min-height: 0; position: relative; isolation: isolate; }
 .dashboard::before {
+  pointer-events: none;
   content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--pad)) calc(-1 * var(--gap)) -18px;
   background-image: radial-gradient(#b4c5c572 .82px, transparent .86px);
   background-size: 18px 18px; mask-image: radial-gradient(ellipse 70% 65%, black 33%, transparent 92%);
@@ -77,14 +75,19 @@ main {
 #viewport { position: absolute; inset: 55px 0 0; overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 canvas:active { cursor: grabbing; }
+#floor > svg { display: none; width: 100%; }
+#viewport[data-view="2d"] { container-type: size; }
+[data-view="2d"] canvas { visibility: hidden; }
+[data-view="2d"] #floor { position: absolute; width: min(96%, 151cqh); aspect-ratio: 5/3; left: 50%; top: 49%; translate: -50% -50%; }
+[data-view="2d"] #floor > svg { display: block; }
+#plan-note { font-size: 12px; font-weight: 500; }
 #loading { position: absolute; left: 50%; top: 50%; translate: -50% -50%; text-align: center; color: var(--muted); }
 .pin {
-  position: absolute; translate: -50% -50%; width: 39px; height: 39px; border-radius: 50%;
-  background: white; color: #41545b; border: 2px solid white;
-  box-shadow: 0 0 0 5px #ffffff52, 0 3px 10px #132f3459;
+  position: absolute; translate: -50% -50%; width: 34px; height: 34px; border-radius: 50%;
+  background: #087f73; color: white; border: 2px solid white;
+  box-shadow: 0 0 0 3px #ffffff52, 0 3px 10px #132f3459;
 }
 .pin svg { stroke-width: 2; }
-.pin[data-on=true], .pin[data-on=true]:hover { color: white; background: #098d7d; }
 .pin:hover, .pin[aria-expanded=true] { transform: scale(1.13); z-index: 2; box-shadow: 0 0 0 5px #ffffff9c, 0 5px 12px #132f344d; }
 .pin:hover::after { content: attr(aria-label); position: absolute; white-space: nowrap; top: calc(100% + 8px); font-size: 11px; background: #193031ed; color: white; padding: 6px 10px; border-radius: 8px; }
 .view-footer { position: absolute; inset: auto 0 0; pointer-events: none; }
@@ -95,7 +98,7 @@ canvas:active { cursor: grabbing; }
 .camera svg { width: 18px; height: 18px; }
 .camera span { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
 #panel {
-  position: absolute; z-index: 3; width: 265px; bottom: 55px; right: 0; padding: 19px;
+  position: absolute; z-index: 3; width: min(295px, 96%); bottom: 55px; right: 0; padding: 19px;
   border-radius: 18px; background: #fff; box-shadow: 0 8px 42px #14332e36; color: var(--ink);
 }
 @media (min-width: 661px) {
@@ -121,9 +124,9 @@ canvas:active { cursor: grabbing; }
 #model.night::before { background: radial-gradient(ellipse, #384965, #192939); mask-image: none; border-radius: 0 0 22px 0; inset: calc(-1 * var(--pad)) -13px -10px calc(-1 * var(--gap)); }
 .night .stats, .night .gesture { color: #e9f0f7; }
 .night .mode button[aria-pressed=true] { background: #e7e4ff; color: #6354af; }
-.sheet { padding: 2px 4px; overflow-y: auto; }
+.sheet { padding: 2px 6px 14px 3px; overflow-y: auto; grid-row: 1 / -1; scrollbar-width: thin; }
 #device-list, #scenario-list { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(10px, 1.2vw, 22px); }
-#device-list { margin-top: 26px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#device-list { margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .scenarios .heading { min-height: 27px; margin-bottom: 13px; }
 #progress { font-size: 13px; color: var(--teal); font-weight: 500; }
 .scene, .device {
@@ -196,7 +199,5 @@ aside {
 #chat svg { width: 18px; }
 dialog { border: 0; width: min(390px, 94%); padding: 24px; color: inherit; border-radius: 20px; }
 dialog::backdrop { background: #0c292c55; backdrop-filter: blur(2px); }
-dialog label { padding: 15px 0; border-top: 1px solid var(--line); cursor: pointer; }
 dialog .heading { margin-bottom: 12px; }
-dialog input { width: 18px; height: 18px; accent-color: var(--teal); }
 dialog p { margin-top: 18px; font-size: 12px; color: var(--muted); line-height: 1.65; }

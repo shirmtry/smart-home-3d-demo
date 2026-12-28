@@ -26,12 +26,11 @@
   .play { width: 21px; height: 21px; }
 }
 @media (max-width: 920px) {
-  :root { --head: 65px; }
+  :root { --pad: 18px; }
   main { height: auto; grid-template-columns: 100%; grid-template-rows: auto auto; padding-block: 18px; }
   .workspace { grid-template-rows: clamp(368px, 66vw, 590px) auto; }
   .brand { font-size: 20px; }
   .brand img { width: 36px; height: 36px; }
-  .status { display: none; }
   aside { height: 490px; }
   .chat-header { padding-block: 13px; }
   .conversation { padding-block: 13px; }
@@ -41,21 +40,25 @@
   .voice { padding: 15px 0 17px; }
   #mic { width: 56px; height: 56px; }
   #voice-status { margin-top: 18px; }
-  #viewport { inset-block: 53px 6px; }
+  #viewport { inset-block: 55px 36px; }
   .night::before { border-radius: 0 0 16px 0; }
   #chat input { font-size: 16px; }
 }
 @media (max-width: 660px) {
-  :root { --gap: 15px; --head: 98px; }
-  .bar { flex-wrap: wrap; padding-top: 9px; }
-  .brand { gap: 8px; }
+  :root { --gap: 15px; --head: 62px; }
+  .bar { padding-inline: 10px; }
+  .brand { gap: 0; font-size: 0; }
   .brand img { width: 33px; height: 33px; }
-  .tools { gap: 13px; }
-  #settings { width: 34px; height: 34px; }
-  .status { display: flex; font-size: 11px; }
-  nav { width: 100%; height: 42px; order: 3; justify-content: space-around; gap: 0; align-self: end; }
-  nav button { font-size: 12px; gap: 6px; }
-  nav svg { width: 16px; }
+  .tools { gap: 5px; }
+  .clock-control { font-size: 11px; }
+  .clock-control button { padding: 0 5px; }
+  #top-mic { gap: 4px; font-size: 11px; padding: 10px 8px; }
+  .reset { min-width: 28px; }
+  nav { position: fixed; background: white; z-index: 4; bottom: 0; left: 0; width: 100%; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); justify-content: space-around; gap: 0; box-shadow: 0 -3px 18px #1a363910; border-top: 1px solid var(--line); }
+  nav button { font-size: 11px; gap: 6px; flex: 1; }
+  nav svg { width: 18px; }
+  nav button[aria-current]::after { inset: -1px 17% auto; }
+  main { padding-bottom: calc(85px + env(safe-area-inset-bottom)); }
   h1 { font-size: 22px; }
   h2 { font-size: 17px; }
   .stats { gap: 10px; font-size: 11px; }
@@ -69,13 +72,17 @@
   .mode button { width: 29px; height: 27px; }
   .display-options svg { width: 16px; }
   .gesture { display: none; }
-  .view-footer { justify-content: center; }
+  .view-footer { justify-content: center; gap: 7px; flex-direction: column; }
+  #layers { border-radius: 18px; padding: 2px; }
+  #layers button { padding: 7px 12px; border-radius: 15px; }
   .camera { border-radius: 20px; padding: 1px 5px; }
   .camera button { height: 32px; width: 36px; }
-  .workspace { grid-template-rows: clamp(333px, 92vw, 515px) auto; gap: 18px; }
-  #viewport { inset: 54px -12px 34px; }
-  .pin { width: 29px; height: 29px; border-width: 1.5px; box-shadow: 0 0 0 3px #ffffff5c, 0 2px 6px #132f3459; }
-  .pin svg { width: 16px; }
+  .workspace { grid-template-rows: clamp(400px, 104vw, 555px) auto; gap: 18px; }
+  #viewport { inset: 58px -10px 80px; }
+  .pin { width: 26px; height: 26px; border-width: 1.5px; box-shadow: 0 0 0 3px #ffffff5c, 0 2px 6px #132f3459; }
+  .pin svg { width: 15px; }
+  .pin.sensor { width: 23px; height: 23px; }
+  .pin.sensor svg { width: 13px; }
   .pin:hover::after { display: none; }
   #panel { left: 50%; translate: -50% 0; bottom: 20px; }
   .scenarios .heading { margin-bottom: 9px; }
@@ -95,6 +102,27 @@
   #suggestions { gap: 5px; }
   #suggestions button svg:last-child { display: none; }
   #suggestions button { gap: 4px; padding: 7px 8px; }
-  .expanded #viewport { inset-block: 74px; }
+  .expanded #viewport { inset-block: 74px 95px; }
+  .expanded #panel { right: auto; bottom: 92px; }
+  .block { padding: 15px; }
+  .rule { padding: 12px; gap: 6px; }
+  .rule .badge { display: none; }
+  .hint, .rule small { font-size: 12px; }
+  #all-rules { flex-direction: column-reverse; font-size: 11px; }
+  #rule-count { font-size: 15px; }
+  .primary { padding: 10px; font-size: 12px; }
+  .inline { gap: 7px; }
+  #log li { padding: 11px; gap: 8px; }
+  #log time { font-size: 11px; }
+  #log .badge { width: 30px; height: 30px; border-radius: 10px; }
+  #log .badge svg { width: 16px; }
+  #builder { padding: 16px; }
+  #rule-form input, #rule-form select { max-width: 100%; }
+  #plan-note { font-size: 11px; }
+}
+@media (max-width: 350px) {
+  #top-mic span { display: none; }
+  .display-options { gap: 3px; }
+  h1 { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::after, *::before { transition: none !important; animation: none !important; } }
