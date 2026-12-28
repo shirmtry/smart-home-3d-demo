@@ -24,9 +24,14 @@ export function createView(container, state, onError) {
   controls.maxZoom = 2.3
   controls.rotateSpeed = .62
   controls.zoomSpeed = .73
-  controls.target.set(0, 1.37, 0)
+  let layout = 'overview', selected = 1, tween, span = 15.35
+  const center = () => layout === 'floor' ? levels[selected - 1].elevation + 1.37 : layout === 'cutaway' ? 9.46 : 7.16
+  function angle() {
+    return layout === 'floor' ? new THREE.Vector3(10.3, 15, 20) : new THREE.Vector3(10.2, layout === 'cutaway' ? 6 : 7.7, 24)
+  }
+  controls.target.set(0, 7.16, 0)
   function reset() {
-    camera.position.set(10.3, 13.73, 20)
+    camera.position.copy(angle()).add(controls.target)
     camera.zoom = 1
     camera.updateProjectionMatrix()
     controls.update()
@@ -34,10 +39,10 @@ export function createView(container, state, onError) {
   reset()
   const ambient = new THREE.HemisphereLight('#fff7ee', '#ead9ca', 1.88)
   const sun = new THREE.DirectionalLight('#fff5dd', 2.12)
-  sun.position.set(-4, 12, 6)
+  sun.position.set(-5, 27, 8)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .5, far: 30 })
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .5, far: 46 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.radius = 8
   sun.shadow.bias = -.0004
@@ -50,11 +55,54 @@ export function createView(container, state, onError) {
   })
   const base = plane(scene, new THREE.MeshBasicMaterial({ map: shadow, transparent: true, opacity: .39, depthWrite: false }), .1, -.605, .108, 15.51, 10.57)
   base.rotation.x = -Math.PI / 2
-  const animate = createApartment(scene)
-  const pins = deviceList.map(({ id, position3D }) => ({
+  const { levels, updates: animate } = createApartment(scene)
+  function focus(mode, floor) {
+    if (mode === layout && floor === selected) return
+    layout = mode
+    selected = floor
+    tween = {
+      start: performance.now(), fromY: controls.target.y, fromZoom: camera.zoom, fromSpan: span,
+      offset: camera.position.clone().sub(controls.target), spread: levels[1].root.position.y - levels[1].elevation,
+    }
+    controls.enabled = false
+    for (const level of levels) {
+      level.root.visible = true
+      level.exterior.visible = mode === 'overview'
+    }
+    renderer.shadowMap.enabled = false
+    requestDraw()
+  }
+  function move(time) {
+    const t = instant ? 1 : THREE.MathUtils.clamp((time - tween.start) / 620, 0, 1)
+    const ease = t * t * (3 - 2 * t)
+    const blend = (a, b) => THREE.MathUtils.lerp(a, b, ease)
+    const single = layout === 'floor'
+    span = blend(tween.fromSpan, single ? 3.99 : layout === 'cutaway' ? 19.85 : 15.35)
+    controls.target.y = blend(tween.fromY, center())
+    camera.position.copy(tween.offset).lerp(angle(), ease).add(controls.target)
+    camera.zoom = blend(tween.fromZoom, 1)
+    for (const level of levels) {
+      level.root.position.y = level.elevation + (level.floor - 1) * blend(tween.spread, layout === 'cutaway' ? 1.5 : 0)
+      level.root.visible = !single || level.floor === selected || (level.floor < selected && t < .72)
+    }
+    controls.update()
+    frameCamera()
+    if (t < 1) return requestDraw()
+    base.position.y = (single ? levels[selected - 1].elevation : 0) - .605
+    sun.position.y = base.position.y + 16
+    sun.target.position.y = base.position.y
+    sun.target.updateMatrixWorld()
+    controls.enabled = true
+    renderer.shadowMap.enabled = single
+    renderer.shadowMap.needsUpdate = single
+    tween = null
+  }
+  renderer.shadowMap.enabled = false
+  const pins = deviceList.map(({ id, position3D, floor, type }) => ({
+    floor, climate: type === 'ac',
     point: new THREE.Vector3(...position3D),
     element: container.querySelector('[data-pin="' + id + '"]'),
-  }))
+  })).sort((a, b) => Number(b.climate) - Number(a.climate))
   const coord = new THREE.Vector3()
   let width, height, frame, lastTime, instant = false
   const target = { ...Object.fromEntries(deviceList.map(({ id }) => [id, Number(active(id, state[id]))])), night: 0 }
@@ -72,6 +120,7 @@ export function createView(container, state, onError) {
     }
   }
   function renderFrame(time) {
+    if (tween) move(time)
     const dt = Math.min(.08, (time - (lastTime || time - 16)) / 1000)
     lastTime = time
     for (const id in target) {
@@ -80,34 +129,48 @@ export function createView(container, state, onError) {
       if (diff !== 0) {
         const step = instant ? 1 : dt * (id === 'night' ? 1.65 : 2.15)
         current[id] = Math.abs(diff) <= step ? Number(target[id]) : before + Math.sign(diff) * step
-        if (id === 'window' || id === 'door') renderer.shadowMap.needsUpdate = true
+        if (id.startsWith('window') || id === 'door') renderer.shadowMap.needsUpdate = true
         requestDraw()
       }
       const v = current[id]
       animate[id]?.(v * v * (3 - 2 * v), instant ? 0 : dt, speed)
     }
-    if (target.fan && !instant) requestDraw()
+    if (target.fan && !instant && levels[0].root.visible) requestDraw()
     const night = current.night
-    ambient.intensity = 1.88 - 1.12 * night
+    ambient.intensity = (layout === 'floor' ? 1.88 : 2.14) - 1.12 * night
     ambient.color.set('#fff7ee').lerp(new THREE.Color('#98b5ed'), night)
     sun.intensity = 2.12 - 1.54 * night
     sun.color.set('#fff5dd').lerp(new THREE.Color('#739aff'), night)
     renderer.render(scene, camera)
+    positionPins()
+  }
+  function positionPins() {
     const placed = []
-    const gap = Math.max(...pins.map(({ element }) => element.offsetWidth)) + 4
-    for (const { point, element } of pins) {
-      if (element.hidden) continue
-      coord.copy(point).project(camera)
-      const x = (coord.x + 1) * width / 2, y = (1 - coord.y) * height / 2
-      // Separate nearby contacts and controls without moving isolated markers.
-      let px = x, py = y
-      for (let i = 0; i < 96 && placed.some(p => Math.hypot(px - p.x, py - p.y) < gap); i++) {
-        px = x + Math.cos(i * 2.4) * Math.sqrt(i + 1) * gap / 3
-        py = y + Math.sin(i * 2.4) * Math.sqrt(i + 1) * gap / 3
-        px = THREE.MathUtils.clamp(px, gap / 2, width - gap / 2)
-        py = THREE.MathUtils.clamp(py, gap / 2, height - gap / 2)
+    const overview = layout !== 'floor'
+    const markers = pins.filter(p => !p.element.hidden).map(p => ({ ...p, w: p.element.offsetWidth, h: p.element.offsetHeight }))
+    for (const { point, floor, climate, element, w, h } of markers) {
+      if (!w) continue
+      coord.copy(point)
+      const level = levels[floor - 1]
+      if (overview && climate) coord.set(0, 1.43, 0)
+      coord.y += level.root.position.y
+      coord.project(camera)
+      let x = (coord.x + 1) * width / 2
+      const y = (1 - coord.y) * height / 2
+      if (overview && climate) {
+        const side = Math.sign(point.x)
+        const spread = Math.min(width / 2 - w / 2 - 5, 7.55 * width * camera.zoom / (camera.right - camera.left) + w / 2 + 9)
+        x = width / 2 + side * spread
+        element.style.setProperty('--side', side)
       }
-      placed.push({ x: px, y: py })
+      let px, py
+      for (let i = 0; i < 120; i++) {
+        const radius = Math.sqrt(i) * 12
+        px = THREE.MathUtils.clamp(x + Math.cos(i * 2.4) * radius, w / 2 + 3, width - w / 2 - 3)
+        py = THREE.MathUtils.clamp(y + Math.sin(i * 2.4) * radius, h / 2 + 3, height - h / 2 - 3)
+        if (!placed.some(p => Math.abs(px - p.x) < (p.w + w) / 2 + 3 && Math.abs(py - p.y) < (p.h + h) / 2 + 3)) break
+      }
+      placed.push({ x: px, y: py, w, h })
       element.style.left = px + 'px'
       element.style.top = py + 'px'
     }
@@ -129,8 +192,9 @@ export function createView(container, state, onError) {
     const azimuth = controls.getAzimuthalAngle()
     const polar = controls.getPolarAngle()
     const depth = 12.9 * Math.abs(Math.sin(azimuth)) + 7.72 * Math.abs(Math.cos(azimuth))
-    const vertical = depth * Math.cos(polar) + 3.99 * Math.sin(polar)
-    const unit = Math.min(width / 15.95, height / Math.max(10.69, vertical + .61))
+    const vertical = depth * Math.cos(polar) + span * Math.sin(polar)
+    const room = layout === 'floor' || width < 540 ? 15.95 : 21.5
+    const unit = Math.min(width / room, height / Math.max(10.69, vertical + .98))
     camera.left = -width / (2 * unit)
     camera.right = -camera.left
     camera.top = height / (2 * unit)
@@ -144,6 +208,7 @@ export function createView(container, state, onError) {
   new ResizeObserver(resize).observe(container)
   resize()
   return {
+    focus,
     pause() { paused = true },
     resume() { paused = false; renderer.shadowMap.needsUpdate = true; resize() },
     update(devices, night, reducedMotion, levels) {
@@ -157,7 +222,7 @@ export function createView(container, state, onError) {
     camera(action) {
       if (action === 'reset') reset()
       else if (action === 'top') {
-        camera.position.set(0, 24, 2.2)
+        camera.position.set(0, 24, 2.2).add(controls.target)
         camera.zoom = 1
         controls.update()
       } else if (action === 'rotate') {

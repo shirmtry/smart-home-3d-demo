@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHome, devices, initialState, parseCommand } from '../src/home.js'
 
-test('21 thiết bị có metadata, loại và trạng thái mặc định chính xác', () => {
+test('48 thiết bị (gồm 21 thiết bị cũ) có metadata, loại và trạng thái mặc định chính xác', () => {
   const expected = {
     light: ['light', false], window: ['window', false], ac: ['ac', true], tv: ['tv', true], lamp: ['light', true], door: ['door', false],
     fan: ['fan', false], curtain: ['curtain', true], temperature: ['temperature', 26], humidity: ['humidity', 62], lux: ['lux', 320],
@@ -10,8 +10,18 @@ test('21 thiết bị có metadata, loại và trạng thái mặc định chín
     doorContact: ['contact', 'closed'], windowContact: ['contact', 'closed'], hallLight: ['light', false],
     plug: ['plug', false], lock: ['lock', 'unlocked'], camera: ['camera', 'idle'],
   }
+  for (const [id, temp] of Object.entries({ 'phong-khach': 27, bep: 29, 'phong-ngu-2': 25, 'phong-lam-viec': 28, 'phong-ngu-3': 27, 'san-thuong': 31 })) {
+    expected['ac-' + id] = ['ac', false]
+    expected['temp-' + id] = ['temperature', temp]
+  }
+  for (const id of ['lamp2', 'lamp3', 'deskLight', 'roofLight', 'storeLight']) expected[id] = ['light', false]
+  Object.assign(expected, {
+    curtainPN1: ['curtain', false], curtainPN2: ['curtain', true], curtainOffice: ['curtain', true],
+    windowPN1: ['contact', 'closed'], windowPN2: ['contact', 'closed'], pirPN1: ['motion', 'clear'], pirOffice: ['motion', 'clear'],
+    rain: ['rain', 'dry'], sunshine: ['sunshine', 'cloudy'], washer: ['plug', false],
+  })
   const state = initialState()
-  assert.equal(Object.keys(devices).length, 21)
+  assert.equal(Object.keys(devices).length, 48)
   for (const [id, item] of Object.entries(devices)) {
     assert.equal(item.id, id)
     assert.ok(item.name && item.icon && item.room && item.voiceAliases.length)

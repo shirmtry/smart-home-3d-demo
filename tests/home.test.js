@@ -31,11 +31,15 @@ test('Không thực hiện lệnh mơ hồ hoặc phủ định', () => {
   }
 })
 
+const lights = ['Tắt đèn phòng khách', 'Tắt đèn ngủ 1', 'Tắt đèn hành lang', 'Tắt đèn ngủ 2', 'Tắt đèn ngủ 3',
+  'Tắt đèn làm việc', 'Tắt đèn sân thượng', 'Tắt đèn kho']
+const windows = ['Đóng cửa sổ', 'Cảm biến cửa sổ PN1 · Đóng', 'Cảm biến cửa sổ PN2 · Đóng']
 const expected = {
-  home: ['Mở cửa chính', 'Bật đèn phòng khách', 'Đóng cửa sổ', 'Bật điều hòa', 'Bật TV', 'Đóng cửa chính'],
-  sleep: ['Đóng cửa chính', 'Đóng cửa sổ', 'Tắt TV', 'Bật đèn ngủ', 'Bật điều hòa', 'Tắt đèn phòng khách'],
-  away: ['Tắt TV', 'Tắt điều hòa', 'Tắt đèn ngủ', 'Tắt đèn phòng khách', 'Đóng cửa sổ', 'Đóng cửa chính',
-    'Tắt đèn hành lang', 'Tắt quạt', 'Tắt ổ cắm thông minh', 'Tắt camera', 'Khóa cửa chính'],
+  home: ['Mở cửa chính', 'Bật đèn phòng khách', 'Đóng cửa sổ', 'Bật điều hòa phòng ngủ 1', 'Bật TV', 'Đóng cửa chính',
+    'Bật điều hòa phòng khách', 'Mở rèm phòng ngủ 1'],
+  sleep: ['Đóng cửa chính', ...windows, 'Tắt TV', ...lights, 'Khóa cửa chính', 'Bật điều hòa phòng ngủ 1', 'Bật điều hòa phòng ngủ 2'],
+  away: ['Tắt TV', ...['phòng khách', 'bếp', 'phòng ngủ 1', 'phòng ngủ 2', 'phòng làm việc', 'phòng ngủ 3', 'sân thượng'].map(room => 'Tắt điều hòa ' + room),
+    ...lights, ...windows, 'Đóng cửa chính', 'Tắt quạt', 'Tắt ổ cắm thông minh', 'Tắt ổ cắm máy giặt', 'Tắt camera', 'Khóa cửa chính'],
 }
 for (const [key, steps] of Object.entries(expected)) {
   test('Đúng thứ tự và số bước khi chạy ' + scenes[key].name, async () => {
@@ -43,7 +47,7 @@ for (const [key, steps] of Object.entries(expected)) {
     const { promise, resolve } = Promise.withResolvers()
     const model = createHome(event => {
       if (event.type === 'finish') return resolve()
-      if (event.type === 'sensor') return assert.equal(event.value, model.state.door ? 'open' : 'closed')
+      if (event.type === 'sensor' && devices[event.id].link) return assert.equal(event.value, model.state.door ? 'open' : 'closed')
       events.push([describe(event.id, event.value), model.sequence.index])
       assert.equal(model.state[event.id], event.value)
     }, 3)
@@ -52,6 +56,12 @@ for (const [key, steps] of Object.entries(expected)) {
     await promise
     assert.deepEqual(events, steps.map((s, i) => [s, i + 1]))
     assert.equal(model.sequence, null)
+    if (key === 'home') assert.ok(model.state['ac-phong-khach'] && model.state.curtainPN1)
+    if (key === 'sleep') {
+      assert.equal(model.state.lock, 'locked')
+      for (const id of ['phong-ngu-1', 'phong-ngu-2']) assert.equal(model.zones[id].program, 'sleep')
+      for (const d of electrical.filter(d => d.type === 'light')) assert.equal(model.state[d.id], false)
+    }
     if (key === 'away') {
       assert.ok(electrical.every(({ id }) => !active(id, model.state[id])))
       assert.equal(model.state.lock, 'locked')

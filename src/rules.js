@@ -1,3 +1,4 @@
+import { zoneById, programs, zoneFields, acStates } from './data/zones.js'
 import { devices, scenes, verb, describe, settingText, settings, active } from './home.js'
 
 export const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
@@ -20,9 +21,10 @@ export function matches(c, value) {
   if (Object.hasOwn(compare, c.op)) return compare[c.op](value, c.value)
   return active(c.id, value) === ['is_on', 'is_open', 'is_locked'].includes(c.op)
 }
-export function conditionsMet(rule, { state, date, distance, sky }) {
+export function conditionsMet(rule, { state, zones, date, distance, sky }) {
   function test(c) {
     switch (c.type) {
+      case 'zone': return matches(c, zones?.[c.zoneId]?.[c.field])
       case 'number': case 'state': return matches(c, state[c.id])
       case 'time': {
         const t = hhmm(date)
@@ -53,7 +55,7 @@ export function seedRules() {
     rule('empty', 'Tắt đèn khi phòng trống 10 phút', { ...sensor('pirLiving', 'clear'), forSeconds: 600 },
       [], [set('light', false), set('fan', false)]),
     rule('leave', 'Khóa cửa + tắt hết khi ra khỏi nhà', { type: 'geofence', event: 'exit' },
-      [state('pirLiving', 'clear'), state('pirHall', 'clear')], [set('lock', 'locked'), { type: 'shutdown' }, set('window', false)]),
+      ['pirLiving', 'pirHall', 'pirPN1', 'pirOffice'].map(id => state(id, 'clear')), [set('lock', 'locked'), { type: 'shutdown' }, set('window', false)]),
     rule('fire', 'Báo cháy khi cảm biến khói kích hoạt', sensor('smoke', 'alarm'), [],
       [{ type: 'shutdown' }, set('window', true), { type: 'alarm' }, notify('Phát hiện khói ở bếp', 'danger')]),
     rule('dry', 'Hút ẩm khi độ ẩm > 80%', sensor('humidity', 80, '>'), [{ type: 'weather', value: 'rain', not: true }],
@@ -74,6 +76,10 @@ function predicateText(c) {
   if (c.type === 'weather') return (c.not ? 'không ' : '') + weather[c.value][0].toLowerCase()
   if (c.type === 'geofence') return c.event === 'enter' ? 'về nhà (< 100 m)' : 'rời nhà (> 500 m)'
   if (c.type === 'manual') return 'nhấn Chạy'
+  if (c.type === 'zone') {
+    const value = c.field === 'acState' ? acStates[c.value] : c.value + '°C'
+    return zoneFields[c.field] + ' · ' + zoneById[c.zoneId].name + ' ' + c.op + ' ' + value + (c.forSeconds ? ' liên tục ' + duration(c.forSeconds) : '')
+  }
   const names = (c.ids || [c.id]).map(id => devices[id].name).join(' hoặc ')
   const value = states[c.op] || (c.op === '==' ? '' : c.op + ' ') + verb(c.id, c.value)
   return names + ' ' + value.toLowerCase() + (c.forSeconds ? ' liên tục ' + duration(c.forSeconds) : '')
@@ -81,6 +87,8 @@ function predicateText(c) {
 const duration = seconds => seconds % 60 === 0 ? seconds / 60 + ' phút' : seconds + ' giây'
 export function actionText(a) {
   switch (a.type) {
+    case 'setZoneTarget': return 'Đặt ' + zoneById[a.zoneId].name + ' về ' + a.value + '°C'
+    case 'setZoneMode': return zoneById[a.zoneId].name + ' · ' + programs[a.value]
     case 'set': return describe(a.id, a.value)
     case 'value': return settingText(a.key, a.value)
     case 'scene': return 'Chạy “' + scenes[a.key].name + '”'
@@ -101,10 +109,15 @@ export function validRule(r) {
   const t = r.trigger
   if (!t || !Array.isArray(r.actions) || !r.actions.length || !Array.isArray(r.conditions)) return false
   const deviceTest = c => Object.hasOwn(devices, c.id) && (Object.hasOwn(compare, c.op) || Object.hasOwn(states, c.op))
-  if (t.type === 'sensor' || t.type === 'device_state') {
+  const zoneTest = c => Object.hasOwn(zoneById, c.zoneId) && Object.hasOwn(zoneFields, c.field) &&
+    (c.field === 'acState' ? c.op === '==' && Object.hasOwn(acStates, c.value) : Object.hasOwn(compare, c.op) && Number.isFinite(c.value))
+  if (t.type === 'zone') {
+    if (!zoneTest(t)) return false
+  } else if (t.type === 'sensor' || t.type === 'device_state') {
     if (!deviceTest(t) || !!devices[t.id].sensor !== (t.type === 'sensor') || (t.ids && (!Array.isArray(t.ids) || !t.ids.every(id => Object.hasOwn(devices, id))))) return false
   } else if (t.type === 'time' ? !timePattern.test(t.at) : t.type === 'geofence' ? !['exit', 'enter'].includes(t.event) : t.type !== 'manual') return false
   if (!r.conditions.every(c => {
+    if (c.type === 'zone') return zoneTest(c)
     if (c.type === 'number' || c.type === 'state') return deviceTest(c)
     if (c.type === 'time') return timePattern.test(c.start) && timePattern.test(c.end)
     if (c.type === 'day') return Array.isArray(c.days) && c.days.length
@@ -113,6 +126,11 @@ export function validRule(r) {
   })) return false
   return r.actions.every(a => {
     switch (a.type) {
+      case 'setZoneTarget': {
+        const z = zoneById[a.zoneId]
+        return !!z && Number.isFinite(a.value) && a.value >= z.minTarget && a.value <= z.maxTarget
+      }
+      case 'setZoneMode': return Object.hasOwn(zoneById, a.zoneId) && Object.hasOwn(programs, a.value)
       case 'set': return Object.hasOwn(devices, a.id) && !devices[a.id].sensor
       case 'value': return Object.hasOwn(settings, a.key)
       case 'scene': return Object.hasOwn(scenes, a.key)

@@ -5,6 +5,10 @@ import '@fontsource/be-vietnam-pro/700.css'
 import './style.css'
 import './controls.css'
 import './responsive.css'
+import './climate.css'
+import { climateControls } from './climate-ui.js'
+import { runClimateCommands, hint } from './lib/climateCommands.js'
+import { setupPlans } from './model/plans.js'
 import { icon } from './icons.js'
 import { createHome, devices, scenes, parseCommand, verb, describe, active, settings, normalize } from './home.js'
 import { createEngine } from './automation.js'
@@ -27,6 +31,9 @@ for (const wave of all('.wave')) {
 }
 const home = createHome()
 const controls = deviceControls(home, update)
+const updateClimate = climateControls(home)
+const plans = setupPlans($('#floor'))
+let layout = 'overview', floor = 1, requested = layout
 let storage, view, night = false, scenarioMessage, progressTimer
 try { storage = window.localStorage } catch { notify('Trình duyệt đã chặn bộ nhớ cục bộ.', 'danger') }
 const engine = createEngine(home, { storage, notify, onLog: addLog, onAlert: showAlarm, highlight })
@@ -47,7 +54,7 @@ function renderRules() {
   for (const rule of engine.rules) {
     const row = el('article', 'rule block')
     row.dataset.rule = rule.id
-    const symbol = { time: 'clock', sensor: 'motion', geofence: 'location', manual: 'play', device_state: 'devices' }[rule.trigger.type]
+    const symbol = { time: 'clock', sensor: 'motion', geofence: 'location', manual: 'play', device_state: 'devices', zone: 'temp' }[rule.trigger.type]
     const body = caption(rule.name, ruleText(rule))
     const toggle = el('button')
     toggle.setAttribute('role', 'switch')
@@ -136,8 +143,13 @@ for (const [key, scene] of Object.entries(scenes)) {
   }
   $('#scenario-list').append(button)
 }
-function update() {
+function updateSensors() {
   controls.update()
+  updateClimate(engine.sky)
+  plans.update(home.zones)
+}
+function update() {
+  updateSensors()
   for (const button of all('.scene')) {
     const key = button.dataset.scene
     const scene = scenes[key]
@@ -150,12 +162,18 @@ function update() {
   }
   $('#model').classList.toggle('night', night)
   for (const button of all('[data-mode]')) button.setAttribute('aria-pressed', night === (button.dataset.mode === 'night'))
-  view?.update(home.state, night, $('#reduce').checked, home.levels)
+  if (layout !== 'plan') view?.update(home.state, night, $('#reduce').checked, home.levels)
 }
+let refreshPending = false
 home.subscribe(event => {
+  if (event.source === 'thermal') {
+    if (!refreshPending) queueMicrotask(() => { refreshPending = false; updateSensors() })
+    refreshPending = true
+    return
+  }
   update()
   const current = home.sequence, progress = $('#progress')
-  if (current && event.type === 'device') {
+  if (current && (event.type === 'device' || event.type === 'sensor' && event.source === current.source)) {
     clearTimeout(progressTimer)
     const scene = scenes[current.key]
     progress.textContent = current.index + '/' + scene.steps.length + ' · ' + describe(event.id, event.value)
@@ -185,9 +203,12 @@ function message(text, user = false, voice = false) {
   return content
 }
 function answer(id) {
-  if (id === 'occupancy') return active('pirHall', home.state.pirHall) || active('pirLiving', home.state.pirLiving) ? 'Có người trong nhà.' : 'Chưa phát hiện người trong nhà.'
+  if (id === 'occupancy') return ['pirHall', 'pirLiving', 'pirPN1', 'pirOffice'].some(key => active(key, home.state[key])) ? 'Có người trong nhà.' : 'Chưa phát hiện người trong nhà.'
   let result = devices[id].name + ' · ' + verb(id, home.state[id])
-  if (id === 'ac' && home.state.ac) result += ' · ' + home.levels.acTemp + '°C · ' + settings.mode.options[home.levels.mode]
+  if (devices[id].type === 'ac' && home.state[id]) {
+    const z = home.zones[devices[id].zoneId]
+    result += ' · ' + z.targetTemp + '°C · ' + settings.mode.options[z.program]
+  }
   return result
 }
 function execute(command, source) {
@@ -200,8 +221,8 @@ function execute(command, source) {
   if (command.query) return message(answer(command.query))
   if ('automation' in command) return message(automation(command.automation))
   if (command.time) { setTime(...command.time); return message('Đã đặt giờ ' + hhmm(engine.date) + '.') }
-  home.set(command.id, command.value, source)
-  if (command.acTemp) home.adjust('acTemp', command.acTemp, source)
+  if (command.acTemp) home.setZoneTarget('phong-ngu-1', command.acTemp, source)
+  else home.set(command.id, command.value, source)
   const action = describe(command.id, command.value)
   message('Đã ' + action[0].toLowerCase() + action.slice(1) + (command.acTemp ? ' ' + command.acTemp + '°C' : '') + '.')
 }
@@ -211,11 +232,15 @@ function submit(input, voice = false) {
   message(text, true, voice)
   const command = parseCommand(text)
   if (!command) {
-    message('Tôi chưa hiểu. Thử “bật đèn”, “kiểm tra khói” hoặc “nhiệt độ bao nhiêu?”.')
+    message(hint)
     notify('Chưa nhận ra lệnh. Xem gợi ý trong Trợ lý ảo.', 'error')
     return
   }
-  for (const step of command.steps || [command]) execute(step, voice ? 'Giọng nói' : 'Tin nhắn')
+  const source = voice ? 'Giọng nói' : 'Tin nhắn'
+  if (command.intents) {
+    runClimateCommands(command, home, engine, source, message, execute)
+    if (command.intents.some(i => i.type === 'createRule')) renderRules()
+  } else for (const step of command.steps || [command]) execute(step, source)
 }
 $('#chat').onsubmit = event => {
   event.preventDefault()
@@ -293,6 +318,7 @@ $('#confirm-reset').onclick = () => {
   $('#show-pins').checked = true
   $('#pins').hidden = !$('#loading').hidden
   $('#set-hour').value = '07:00'
+  selectLayout('overview', 1)
   view?.camera('reset')
   engine.reset()
   controls.reset()
@@ -300,16 +326,54 @@ $('#confirm-reset').onclick = () => {
   $('#progress').textContent = $('#chat input').value = ''
   $('#toasts').replaceChildren()
   refresh()
-  notify('Đã đặt lại căn hộ')
+  notify('Đã đặt lại ngôi nhà')
 }
 refresh()
 engine.tick()
 setInterval(() => { engine.tick(); updateClock() }, 1000)
+function selectLayout(mode, level = floor) {
+  requested = mode
+  layout = view ? mode : 'plan'
+  floor = level
+  const plan = layout === 'plan'
+  const single = plan || layout === 'floor'
+  const viewport = $('#viewport')
+  viewport.dataset.view = plan ? '2d' : '3d'
+  viewport.dataset.layout = layout
+  controls.selectFloor(single ? floor : 0)
+  for (const button of all('button[data-layout]')) {
+    button.disabled = !view && button.dataset.layout !== 'plan'
+    button.setAttribute('aria-pressed', button.dataset.layout === layout)
+  }
+  for (const button of all('[data-floor]')) {
+    button.disabled = !view && button.dataset.floor === '0'
+    button.setAttribute('aria-pressed', +button.dataset.floor === (single ? floor : 0))
+  }
+  $('.camera').hidden = $('.gesture').hidden = plan
+  $('#plan-note').hidden = !plan
+  if (plan) {
+    view?.pause()
+    plans.show(floor)
+    for (const pin of all('[data-pin]')) {
+      const [x, y] = devices[pin.dataset.pin].position2D
+      pin.style.left = x + '%'
+      pin.style.top = y + '%'
+    }
+  } else {
+    view.resume()
+    view.focus(layout, floor)
+  }
+  update()
+}
+for (const button of all('button[data-layout]')) button.onclick = () => selectLayout(button.dataset.layout)
+for (const button of all('[data-floor]')) button.onclick = () => {
+  const next = +button.dataset.floor
+  if (next) selectLayout(layout === 'plan' ? 'plan' : 'floor', next)
+  else selectLayout('overview')
+}
 mountModel($('#viewport'), home.state, renderer => {
   view = renderer
   $('#loading').hidden = true
   $('#pins').hidden = !$('#show-pins').checked
-  $('.camera').hidden = $('.gesture').hidden = !view
-  $('#plan-note').hidden = !!view
-  update()
+  selectLayout(requested)
 })

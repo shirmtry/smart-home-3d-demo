@@ -1,0 +1,93 @@
+/* Model controls sit outside the canvas so orbit gestures never capture them. */
+#model { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; gap: 11px; }
+#model #viewport, #model .view-footer { position: relative; inset: auto; }
+#model .view-footer { gap: 8px; }
+.model-bar, .segments, .climate-summary, .climate-options, .quick, .ac-status { display: flex; align-items: center; }
+.model-bar { justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.segments { background: #e3eceb; padding: 3px; border-radius: 13px; gap: 2px; }
+.segments button { min-height: 33px; padding: 6px 13px; color: #48615f; font-size: 12px; font-weight: 600; }
+.segments [aria-pressed=true] { background: white; box-shadow: 0 1px 4px #1a474526; color: var(--teal); }
+.segments + .segments [aria-pressed=true] { color: #fff; background: var(--teal); }
+.night .segments { background: #e3ecebdf; }
+#viewport[data-view="2d"] #floor { width: min(98%, 159cqh); top: 50%; }
+[data-band=cool] { --reading: #115eaa; --wash: #daeefe; }
+[data-band=mild] { --reading: #915709; --wash: #ffefc4; }
+[data-band=hot] { --reading: #b83829; --wash: #ffded2; }
+[data-area] { fill: var(--wash); }
+[data-reading] { fill: var(--reading); font-size: 35px; font-weight: 700; }
+.pin.thermometer span, .pin.thermometer b { display: none; }
+[data-view="3d"] .pin.thermometer {
+  width: 110px; height: 32px; border: 1px solid #ffffffc9; background: #fffffffa; color: #354744;
+  border-radius: 18px; font-size: 11px; gap: 5px; white-space: nowrap;
+  box-shadow: 0 2px 8px #1a323526, 0 0 0 1px #13383f12; font-weight: 600;
+}
+[data-view="3d"] .pin.thermometer svg { display: none; }
+[data-view="3d"] .pin.thermometer span, [data-view="3d"] .pin.thermometer b { display: block; }
+[data-view="3d"] .pin.thermometer b { color: var(--reading); background: var(--wash); border-radius: 14px; padding: 4px 6px; font-weight: 700; }
+[data-view="3d"] .pin.thermometer[data-on=true] { outline: 2px solid #0e9181; }
+[data-view="3d"]:not([data-layout="floor"]) .thermometer::before {
+  position: absolute; content: ''; width: clamp(10px, 2vw, 36px); height: 1px; background: #8ca7a6;
+  left: calc(50% - var(--side) * 50%); translate: calc(-50% - var(--side) * 50%); pointer-events: none;
+}
+#zone-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px),1fr)); gap: 14px; margin-top: 18px; }
+.climate-card { box-shadow: var(--shadow); border-radius: 18px; border: 1px solid var(--line); background: white; padding: 18px; }
+.climate-card h2 { font-size: 16px; }
+.floor-tag, .climate-card label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.climate-summary { justify-content: space-between; margin: 12px 0 18px; }
+.climate-summary strong { color: var(--reading); font-size: 29px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ac-status { gap: 6px; padding: 7px 10px; font-size: 12px; border-radius: 20px; color: var(--teal); background: var(--mint); font-weight: 600; }
+.ac-status svg { width: 17px; height: 17px; }
+[data-state=off] .ac-status { color: #506164; background: #eef2f3; }
+[data-state=cooling] .ac-status { color: #115eaa; background: #e2f2ff; }
+[data-state=heating] .ac-status { color: #b83829; background: #fff0e8; }
+.climate-card output { color: var(--ink); font-size: 16px; font-weight: 600; }
+.climate-card input { width: 100%; margin: 9px 0; }
+.quick, .climate-options { gap: 6px; margin-top: 9px; font-size: 12px; }
+.quick button { flex: 1; height: 34px; background: #eff5f4; font-weight: 600; }
+.quick button:hover, .quick button[aria-pressed=true] { color: #fff; background: var(--teal); }
+.climate-options select { flex: 1; }
+.window-note { display: block; color: #ad5a27; margin-top: 12px; }
+@media (max-width: 1290px) {
+  .reset span { display: none; }
+  .tools { gap: 6px; }
+  nav { gap: 14px; }
+}
+@media (min-width: 921px) and (max-width: 1120px) {
+  .segments button, #layers button { padding-inline: 8px; }
+  nav button { flex-direction: column; gap: 4px; font-size: 12px; }
+  .brand { font-size: 19px; }
+  #top-mic span { display: none; }
+}
+@media (min-width: 661px) and (max-width: 920px) {
+  .workspace { grid-template-rows: 615px auto; }
+  nav { gap: 8px; }
+  nav button { font-size: 12px; }
+  .reset span { display: inline; }
+}
+@media (max-width: 660px) {
+  .workspace { grid-template-rows: clamp(540px, 132vw, 665px) auto; }
+  #model { gap: 8px; }
+  .segments { width: 100%; }
+  .segments button { flex: 1 0 auto; padding-inline: 5px; font-size: 11px; min-height: 31px; }
+  nav button { font-size: clamp(9px, 2.6vw, 11px); flex: 1 0 auto; }
+  .climate-card { padding: 15px; }
+  #climate-stat { font-size: 10px; }
+  [data-view="3d"] .pin.thermometer { width: 84px; gap: 2px; font-size: 9px; height: 27px; }
+  [data-view="3d"] .pin.thermometer b { padding-inline: 3px; }
+  [data-view="3d"]:not([data-layout="floor"]) .thermometer::before { display: none; }
+  #viewport[data-view="2d"] #floor { width: 99%; }
+  [data-view="2d"] .pin { width: 23px; height: 23px; }
+  #model .view-footer { gap: 5px; }
+  #progress { max-width: 48%; }
+  .expanded #model { padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 921px) {
+  .workspace { min-height: 0; }
+  .sheet { min-height: 0; }
+  main { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 660px) {
+  nav { gap: 0; }
+  nav button { flex: 1 0 auto; }
+}

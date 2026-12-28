@@ -1,13 +1,14 @@
+import { zones, temperatureBand, programs, fanSpeeds } from './data/zones.js'
 import { devices, deviceList, active, alarmValue, verb, describe, targetState, settings } from './home.js'
 import { $, all, badge, caption, el } from './ui.js'
 import { icon } from './icons.js'
 
 const simulationLabels = {
-  doorContact: 'cửa mở', windowContact: 'cửa sổ mở', pirLiving: 'có người', pirHall: 'có người', smoke: 'khói', leak: 'rò nước',
+  doorContact: 'cửa mở', windowContact: 'cửa sổ mở', pirLiving: 'có người', pirHall: 'có người', windowPN1: 'cửa sổ mở', windowPN2: 'cửa sổ mở', pirPN1: 'có người', pirOffice: 'có người', rain: 'mưa', sunshine: 'nắng', smoke: 'khói', leak: 'rò nước',
 }
 export function deviceControls(home, redraw) {
   const panel = $('#panel'), pins = {}, cards = {}
-  let selected, plugName = '', layer = 'all'
+  let selected, plugName = '', layer = 'all', floor = 0
   function toggle(id) {
     home.set(id, targetState(id, !active(id, home.state[id])), 'Thiết bị')
   }
@@ -21,6 +22,7 @@ export function deviceControls(home, redraw) {
     if (d.unit) {
       const field = el('input')
       field.type = 'number'
+      if (d.type === 'temperature') field.step = '.1'
       field.min = d.min
       field.max = d.max
       field.required = true
@@ -43,6 +45,25 @@ export function deviceControls(home, redraw) {
       field.value = plugName
       field.onchange = () => { plugName = field.value.trim(); update() }
       slot.append(field)
+    }
+    if (d.type === 'ac') {
+      for (const [key, name, choices] of [['targetTemp', 'Mục tiêu °C'], ['program', 'Chế độ', programs], ['fanSpeed', 'Gió', fanSpeeds]]) {
+        const input = el(choices ? 'select' : 'input')
+        input.dataset.climate = d.zoneId
+        input.dataset.field = key
+        if (choices) for (const [value, text] of Object.entries(choices)) input.add(new Option(text, value))
+        else Object.assign(input, { type: 'number', min: 16, max: 32, required: true })
+        input.onchange = () => {
+          if (!input.checkValidity()) input.value = home.zones[d.zoneId][key]
+          else if (key === 'program') home.setZoneMode(d.zoneId, input.value)
+          else if (key === 'fanSpeed') home.setZoneFan(d.zoneId, input.value)
+          else home.setZoneTarget(d.zoneId, input.valueAsNumber)
+        }
+        const label = el('label', 'inline', name)
+        label.append(input)
+        slot.append(label)
+      }
+      return
     }
     for (const [key, field] of Object.entries(settings)) {
       if (field.id !== d.id) continue
@@ -81,7 +102,7 @@ export function deviceControls(home, redraw) {
     selected = d.id
     const pin = pins[selected]
     pin.setAttribute('aria-expanded', 'true')
-    $('#panel-description').replaceChildren(badge(d.icon), caption(d.name, d.room))
+    $('#panel-description').replaceChildren(badge(d.icon), caption(d.name, 'T' + d.floor + ' · ' + d.room))
     panel.classList.toggle('left', pin.getBoundingClientRect().x > $('#model').getBoundingClientRect().x + $('#model').clientWidth / 2)
     $('#toggle-device').hidden = !!d.sensor
     panel.hidden = false
@@ -89,12 +110,18 @@ export function deviceControls(home, redraw) {
     update()
     panel.querySelector('button:not([hidden]):not(#close-panel), input, select')?.focus({ preventScroll: true })
   }
-  for (const room of new Set(deviceList.map(d => d.room))) {
+  for (const room of new Set([...deviceList].sort((a, b) => a.floor - b.floor).map(d => d.room))) {
     const list = $('#device-list')
-    list.append(el('h2', '', room))
+    list.append(el('h2', '', 'Tầng ' + deviceList.find(d => d.room === room).floor + ' · ' + room))
     for (const d of deviceList.filter(d => d.room === room)) {
       const pin = el('button', 'pin' + (d.sensor ? ' sensor' : ''))
       pin.dataset.pin = d.id
+      pin.dataset.level = d.floor
+      if (d.type === 'ac') {
+        const z = home.zones[d.zoneId]
+        pin.classList.add('thermometer')
+        pin.append(el('span', '', 'T' + z.floor + ' · ' + z.short), el('b'))
+      }
       pin.setAttribute('aria-controls', 'panel')
       pin.setAttribute('aria-expanded', 'false')
       pin.append(icon(d.icon))
@@ -119,14 +146,24 @@ export function deviceControls(home, redraw) {
   }
   function update() {
     let count = 0
-    for (const { id, name, sensor } of deviceList) {
+    for (const { id, name, sensor, floor: level, type, zoneId } of deviceList) {
       const value = home.state[id], on = active(id, value)
       if (!sensor && on) count++
       const pin = pins[id], row = cards[id], label = verb(id, value)
       pin.dataset.on = on
       pin.classList.toggle('danger', alarmValue(value))
-      pin.hidden = layer !== 'all' && (layer === 'sensors') !== !!sensor && !alarmValue(value)
-      pin.setAttribute('aria-label', name + ' · ' + label)
+      const isBadge = type === 'ac' && $('#viewport').dataset.view === '3d'
+      const overview = !floor && layer === 'all'
+      const filtered = layer !== 'all' && (layer === 'sensors') !== !!sensor
+      pin.hidden = !!(floor && floor !== level) || ((overview ? !isBadge : filtered) && !alarmValue(value))
+      let text = 'T' + level + ' · ' + name + ' · ' + label
+      if (type === 'ac') {
+        const temp = home.zones[zoneId].currentTemp
+        pin.querySelector('b').textContent = temp + '°C'
+        pin.dataset.band = temperatureBand(temp)
+        text += ' · ' + temp + '°C'
+      }
+      pin.setAttribute('aria-label', text)
       if (!sensor) row.setAttribute('aria-checked', on)
       row.querySelector('small').textContent = label + (id === 'plug' && plugName ? ' · ' + plugName : '')
       if (selected === id) {
@@ -139,14 +176,24 @@ export function deviceControls(home, redraw) {
     }
     for (const field of all('[data-simulate]')) {
       const id = field.dataset.simulate
-      if (devices[id].unit) field.value = home.state[id]
+      if (devices[id].unit) {
+        if (field !== document.activeElement) field.value = home.state[id]
+      }
       else field.textContent = active(id, home.state[id]) ? 'Giả lập ' + verb(id, devices[id].defaultState).toLowerCase() : 'Giả lập ' + simulationLabels[id]
     }
-    for (const input of all('[data-setting]')) input.value = home.levels[input.dataset.setting]
-    for (const input of all('[data-plug]')) input.value = plugName
+    for (const input of all('[data-climate]')) {
+      if (input !== document.activeElement || input.tagName === 'SELECT') input.value = home.zones[input.dataset.climate][input.dataset.field]
+    }
+    for (const input of all('[data-setting]')) {
+      if (input !== document.activeElement) input.value = home.levels[input.dataset.setting]
+    }
+    for (const input of all('[data-plug]')) {
+      if (input !== document.activeElement) input.value = plugName
+    }
     $('#active-count').textContent = count + '/' + deviceList.filter(d => !d.sensor).length + ' đang hoạt động'
     $('#device-count').textContent = deviceList.length + ' thiết bị · ' + deviceList.filter(d => d.sensor).length + ' cảm biến'
-    $('#temp-stat').textContent = verb('temperature', home.state.temperature)
+    const average = zones.reduce((sum, z) => sum + home.zones[z.id].currentTemp, 0) / zones.length
+    $('#temp-stat').textContent = average.toFixed(1) + '°C'
     $('#humidity-stat').textContent = verb('humidity', home.state.humidity)
     $('#lux-stat').textContent = verb('lux', home.state.lux)
   }
@@ -160,5 +207,5 @@ export function deviceControls(home, redraw) {
   $('#toggle-device').onclick = () => toggle(selected)
   $('#close-panel').onclick = close
   $('#viewport').onclick = event => { if (!event.target.closest('.pin')) close() }
-  return { close, update, reset() { plugName = ''; filter('all') } }
+  return { close, update, selectFloor(value) { close(); floor = value }, reset() { plugName = ''; filter('all') } }
 }

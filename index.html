@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f6f6" />
-    <meta name="description" content="Khám phá căn hộ 3D và điều khiển ngôi nhà bằng giọng nói, tin nhắn hoặc kịch bản." />
+    <meta name="description" content="Khám phá nhà 4 tầng với 7 vùng nhiệt độ và điều khiển ngôi nhà bằng giọng nói, tin nhắn hoặc kịch bản." />
     <link rel="icon" href="/logo.svg" />
     <title>Nhà Mình • Nhà thông minh 3D</title>
   </head>
@@ -14,6 +14,7 @@
         <button class="brand" data-page="model" aria-label="Nhà Mình – Tổng quan"><img src="/logo.svg" alt="" width="41" height="41"/>Nhà Mình</button>
         <nav aria-label="Điều hướng chính">
           <button data-page="model" aria-current="page"><i data-icon="box"></i>3D</button>
+          <button data-page="climate"><i data-icon="temp"></i>Nhiệt độ</button>
           <button data-page="devices"><i data-icon="devices"></i>Thiết bị</button>
           <button data-page="automation"><i data-icon="automation"></i>Automation</button>
           <button data-page="history"><i data-icon="history"></i>Lịch sử</button>
@@ -35,10 +36,10 @@
         <div class="dashboard" id="model">
           <div class="summary">
             <div>
-              <h1>Căn hộ của tôi</h1>
+              <h1>Nhà 4 tầng</h1>
               <div class="stats">
-                <span title="Nhiệt độ mô phỏng"><i data-icon="temp"></i><b id="temp-stat"></b></span>
-                <span title="Độ ẩm mô phỏng"><i data-icon="drop"></i><b id="humidity-stat"></b></span>
+                <span title="Nhiệt độ trung bình 7 vùng"><i data-icon="temp"></i><b id="temp-stat"></b></span>
+                <span title="Độ ẩm phòng ngủ 1"><i data-icon="drop"></i><b id="humidity-stat"></b></span>
                 <span><i data-icon="power"></i><span id="active-count"></span></span>
               </div>
             </div>
@@ -50,33 +51,26 @@
               <button class="square" id="expand" title="Phóng to mô hình" aria-label="Phóng to mô hình"><i data-icon="expand"></i></button>
             </div>
           </div>
+          <div class="model-bar">
+            <div class="segments" role="group" aria-label="Góc nhìn">
+              <button data-layout="overview" aria-pressed="true">Toàn cảnh</button>
+              <button data-layout="floor">Theo tầng</button>
+              <button data-layout="plan">Mặt bằng</button>
+              <button data-layout="cutaway">Cutaway</button>
+            </div>
+            <div class="segments" role="group" aria-label="Chọn tầng">
+              <button data-floor="0" aria-pressed="true">Tất cả</button>
+              <button data-floor="1">T1</button><button data-floor="2">T2</button>
+              <button data-floor="3">T3</button><button data-floor="4">T4</button>
+            </div>
+          </div>
           <div id="viewport">
-            <canvas aria-label="Căn hộ 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
+            <canvas aria-label="Nhà 4 tầng 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
             <div id="floor">
-              <svg viewBox="0 0 1000 600" role="img" aria-label="Mặt bằng căn hộ" xmlns="http://www.w3.org/2000/svg">
-                <rect x="25" y="25" width="950" height="550" rx="16" fill="#f5e3c9" stroke="#566961" stroke-width="14"/>
-                <path d="M630 28V315 M715 373H972" stroke="#566961" stroke-width="13"/>
-                <path d="M25 150V374 M975 415V541" stroke="#87c8ca" stroke-width="17"/>
-                <g fill="#fff9ec" stroke="#c9a982" stroke-width="5">
-                  <rect x="105" y="153" width="302" height="319" rx="20"/>
-                  <rect x="159" y="48" width="170" height="46" rx="9" fill="#49605b"/>
-                  <rect x="154" y="413" width="238" height="114" rx="22" fill="#8bb3a0"/>
-                  <rect x="154" y="332" width="77" height="169" rx="16" fill="#8bb3a0"/>
-                  <circle cx="284" cy="296" r="53" fill="#dbac7a"/>
-                  <rect x="440" y="53" width="165" height="78" rx="8" fill="#a1bdac"/>
-                  <rect x="440" y="209" width="165" height="76" rx="12"/>
-                  <rect x="709" y="76" width="180" height="245" rx="15"/>
-                  <path d="M710 141H888 M710 249H888" stroke="#ce825d" stroke-width="24"/>
-                  <rect x="724" y="394" width="119" height="49" rx="6" fill="#daa679"/>
-                </g>
-                <g fill="#405954" font-size="24" font-weight="600" text-anchor="middle">
-                  <text x="255" y="205">Phòng khách</text><text x="520" y="257">Bếp</text>
-                  <text x="800" y="205">Phòng ngủ</text><text x="747" y="532">Hành lang</text>
-                </g>
-              </svg>
+              <svg viewBox="0 0 1000 600" role="img" aria-label="Mặt bằng" xmlns="http://www.w3.org/2000/svg"></svg>
               <div id="pins" hidden></div>
             </div>
-            <p id="loading">Đang dựng căn hộ…</p>
+            <p id="loading">Đang dựng nhà…</p>
           </div>
           <div class="view-footer">
             <span id="plan-note" hidden>Sơ đồ 2D · Chọn biểu tượng để điều khiển</span>
@@ -102,6 +96,11 @@
             <div id="panel-options"></div>
           </section>
         </div>
+        <section class="sheet" id="climate" hidden>
+          <div class="heading"><h1>Nhiệt độ</h1><span class="chip" id="climate-stat"></span></div>
+          <p class="hint">Kéo thanh trượt để đặt từ 16 đến 32°C. Điều hòa sẽ bật và chọn làm mát hoặc sưởi.</p>
+          <div id="zone-list"></div>
+        </section>
         <section id="devices" class="sheet" hidden>
           <div class="heading"><h1>Thiết bị</h1><span class="chip" id="device-count"></span></div>
           <p class="hint">Chọn công tắc để điều khiển. Dùng nút Giả lập hoặc nhập số để thử cảm biến.</p>
@@ -137,7 +136,7 @@
           <div class="block">
             <h2><i data-icon="weather"></i>Môi trường</h2>
             <div class="inline"><label for="weather">Thời tiết</label><select id="weather"></select><output id="lux-stat"></output></div>
-            <p class="hint">Thời tiết thay đổi độ sáng ngoài trời. Chỉnh từng cảm biến trong Thiết bị.</p>
+            <p class="hint">Thời tiết thay đổi độ sáng, nhiệt độ môi trường và cảm biến trên sân thượng. Chỉnh từng cảm biến trong Thiết bị.</p>
           </div>
           <div class="block">
             <h2><i data-icon="sliders"></i>Hiển thị</h2>
@@ -161,12 +160,12 @@
           <button id="clear-chat" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><i data-icon="newChat"></i></button>
         </div>
         <div class="conversation">
-          <div class="greeting bubble">Xin chào! 👋 Mình có thể giúp gì cho ngôi nhà của bạn?</div>
+          <div class="greeting bubble">Bạn muốn điều chỉnh nhiệt độ phòng nào? Mình có thể đặt nhiều phòng cùng lúc.</div>
           <div id="suggestions">
             <p>Thử nói hoặc nhập</p>
             <button><i data-icon="bulb"></i>Bật đèn và mở rèm<i data-icon="arrow"></i></button>
-            <button><i data-icon="drop"></i>Độ ẩm bao nhiêu?<i data-icon="arrow"></i></button>
-            <button><i data-icon="clock"></i>Đặt giờ 7h sáng<i data-icon="arrow"></i></button>
+            <button><i data-icon="temp"></i>Phòng khách 25, PN1 30 độ<i data-icon="arrow"></i></button>
+            <button><i data-icon="sun"></i>Phòng nào nóng nhất?<i data-icon="arrow"></i></button>
           </div>
           <div id="transcript" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div>
         </div>

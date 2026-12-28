@@ -1,3 +1,4 @@
+import { programs, fanSpeeds } from './data/zones.js'
 import { devices, describe, scenes, electrical, targetState, alarmValue, settingText } from './home.js'
 import { seedRules, scenarioRules, conditionsMet, matches, timeMatches, actionText, validRule, weather, zone, hhmm, days } from './rules.js'
 
@@ -66,6 +67,8 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
     for (let i = index; i < rule.actions.length; i++) {
       const a = rule.actions[i]
       switch (a.type) {
+        case 'setZoneTarget': home.setZoneTarget(a.zoneId, a.value, 'automation'); break
+        case 'setZoneMode': home.setZoneMode(a.zoneId, a.value, 'automation'); break
         case 'set': home.set(a.id, a.value, 'automation'); highlight(a.id); break
         case 'value': home.adjust(a.key, a.value, 'automation'); break
         case 'shutdown': shutdown(); break
@@ -84,7 +87,7 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
   function run(rule, due = elapsed, builtIn = false, triggerId = rule?.trigger.id) {
     if (!rule?.enabled || alert || executing.has(rule.id) || (!enabled && !builtIn)) return false
     if (elapsed < (cooldowns.get(rule.id) ?? 0)) return false
-    if (!conditionsMet(rule, { state: home.state, date: new Date(time), distance, sky })) return false
+    if (!conditionsMet(rule, { state: home.state, zones: home.zones, date: new Date(time), distance, sky })) return false
     executing.add(rule.id)
     try {
       rule.lastTriggeredAt = time
@@ -98,9 +101,12 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
       return true
     } finally { executing.delete(rule.id) }
   }
+  function reading(t) {
+    return t.type === 'zone' ? home.zones[t.zoneId][t.field] : home.state[t.id]
+  }
   function arm(rule) {
     const t = rule.trigger
-    if (enabled && rule.enabled && t.forSeconds && matches(t, home.state[t.id])) {
+    if (enabled && rule.enabled && t.forSeconds && matches(t, reading(t))) {
       pending.set(rule.id, { rule, due: elapsed + t.forSeconds * 1000, hold: true })
     }
   }
@@ -110,19 +116,33 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
       record((type === 'finish' ? 'Hoàn tất ' : 'Dừng ') + scenes[event.key].name, source === 'automation' ? 'automation' : 'manual')
       return
     }
-    if (!['setting', 'sensor', 'device'].includes(type)) return
-    if (type !== 'setting' && value === previous) return
+    if (!['setting', 'sensor', 'device', 'climate'].includes(type)) return
+    const changed = (type === 'device' || type === 'sensor') && value !== previous
     const origin = type === 'sensor' ? 'sensor' : source === 'automation' ? 'automation' : 'manual'
-    record(type === 'setting' ? settingText(event.key, value) : describe(id, value), origin, source === 'automation' ? '' : source)
+    if (source !== 'thermal' && (changed || type === 'climate' || type === 'setting')) {
+      let text = type === 'setting' ? settingText(event.key, value) : describe(id, value)
+      if (devices[id].type === 'ac' && type !== 'setting' && event.after.acState !== 'off') {
+        const z = event.after
+        text = z.name + ' · ' + programs[z.program] + ' · ' + z.targetTemp + '°C · Gió ' + fanSpeeds[z.fanSpeed].toLowerCase()
+      }
+      record(text, origin, source === 'automation' ? '' : source)
+    }
     if (source === 'automation') highlight(id)
-    if (type === 'setting' || alert) return
+    if (alert) return
     if (enabled) {
       for (const rule of rules) {
         const t = rule.trigger
-        if (!rule.enabled || t.type !== (type === 'sensor' ? 'sensor' : 'device_state') || !(t.ids || [t.id]).includes(id)) continue
-        if (!matches(t, value)) {
+        if (!rule.enabled) continue
+        let from = previous, to = value
+        if (t.type === 'zone') {
+          if (t.zoneId !== event.zoneId) continue
+          from = event.before[t.field]
+          to = event.after[t.field]
+        } else if (!changed || t.type !== (type === 'sensor' ? 'sensor' : 'device_state') || !(t.ids || [t.id]).includes(id)) continue
+        if (from === to) continue
+        if (!matches(t, to)) {
           if (pending.get(rule.id)?.hold) pending.delete(rule.id)
-        } else if (!matches(t, previous)) {
+        } else if (!matches(t, from)) {
           if (t.forSeconds) arm(rule)
           else run(rule, elapsed, false, id)
         }
@@ -156,6 +176,8 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
     sky = value
     record('Thời tiết · ' + weather[sky][0])
     home.simulate('lux', weather[sky][1], 'Thời tiết')
+    home.simulate('rain', sky === 'rain' ? 'raining' : 'dry', 'Thời tiết')
+    home.simulate('sunshine', sky === 'sun' ? 'sunny' : 'cloudy', 'Thời tiết')
   }
   function checkMinute() {
     const minute = Math.floor(time / 60000)
@@ -172,7 +194,7 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
       pending.delete(id)
       const { rule, due, hold, index } = task
       if (hold) {
-        if (matches(rule.trigger, home.state[rule.trigger.id])) run(rule, due)
+        if (matches(rule.trigger, reading(rule.trigger))) run(rule, due)
       } else {
         executing.add(id)
         try { act(rule, index, due) } finally { executing.delete(id) }
@@ -190,8 +212,10 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
     while (time < end) {
       const boundary = (Math.floor(time / 60000) + 1) * 60000
       const next = Math.min(end, boundary, ...Array.from(pending.values(), task => time + Math.max(0, task.due - elapsed)))
+      const seconds = (next - time) / 1000
       elapsed += next - time
       time = next
+      home.advanceClimate(seconds, sky)
       flush()
       checkMinute()
     }

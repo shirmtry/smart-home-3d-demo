@@ -17,7 +17,7 @@ export async function mountModel(container, state, ready, load = () => import('.
   }
   function fallback(error) {
     failed = true
-    console.error('Không thể dựng căn hộ 3D. Chuyển sang sơ đồ 2D.', error)
+    console.error('Không thể dựng nhà 3D. Chuyển sang sơ đồ 2D.', error)
     show('2d')
   }
   canvas.addEventListener('webglcontextlost', event => {

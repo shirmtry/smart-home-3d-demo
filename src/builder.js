@@ -1,12 +1,13 @@
+import { zones, zoneById, programs, acStates, zoneFields } from './data/zones.js'
 import { deviceList, devices, settings, scenes, verb, targetState } from './home.js'
 import { compare, states, days, weather, timePattern } from './rules.js'
 import { icon } from './icons.js'
 
 const $ = selector => document.querySelector(selector)
 const names = list => Object.fromEntries(list.map(d => [d.id, d.name]))
-const triggers = { sensor: 'Cảm biến', device_state: 'Thiết bị đổi trạng thái', time: 'Đến giờ', geofence: 'Vị trí', manual: 'Nhấn nút Chạy' }
-const conditions = { number: 'Giá trị cảm biến', state: 'Trạng thái', time: 'Khoảng giờ', day: 'Ngày trong tuần', location: 'Bán kính nhà', weather: 'Thời tiết' }
-const actions = { set: 'Điều khiển', value: 'Đặt giá trị', scene: 'Chạy kịch bản', notify: 'Thông báo', delay: 'Chờ', shutdown: 'Tắt toàn bộ thiết bị điện' }
+const triggers = { sensor: 'Cảm biến', device_state: 'Thiết bị đổi trạng thái', time: 'Đến giờ', geofence: 'Vị trí', manual: 'Nhấn nút Chạy', zone: 'Vùng nhiệt độ' }
+const conditions = { number: 'Giá trị cảm biến', state: 'Trạng thái', time: 'Khoảng giờ', day: 'Ngày trong tuần', location: 'Bán kính nhà', weather: 'Thời tiết', zone: 'Vùng nhiệt độ' }
+const actions = { set: 'Điều khiển', value: 'Đặt giá trị', setZoneTarget: 'Đặt nhiệt độ vùng', setZoneMode: 'Chế độ điều hòa vùng', scene: 'Chạy kịch bản', notify: 'Thông báo', delay: 'Chờ', shutdown: 'Tắt toàn bộ thiết bị điện' }
 
 function select(label, options) {
   const field = document.createElement('select')
@@ -68,6 +69,30 @@ function predicate(type, parent) {
   })
 }
 function fields(group, type, box) {
+  if (type === 'zone' || type === 'setZoneTarget' || type === 'setZoneMode') {
+    const room = select('Vùng', Object.fromEntries(zones.map(z => [z.id, 'T' + z.floor + ' · ' + z.name])))
+    return dynamic(box, room, (zoneId, slot) => {
+      const z = zoneById[zoneId]
+      if (type === 'setZoneMode') {
+        const field = select('Chế độ', programs)
+        slot.append(field)
+        return () => ({ type, zoneId, value: field.value })
+      }
+      if (type === 'setZoneTarget') {
+        const field = input('Mục tiêu', 'number', z.defaultTarget, z.minTarget, z.maxTarget)
+        slot.append(field, '°C')
+        return () => ({ type, zoneId, value: field.valueAsNumber })
+      }
+      return dynamic(slot, select('Thông số vùng', zoneFields), (field, fields) => {
+        const state = field === 'acState'
+        const op = select('So sánh', state ? { '==': '=' } : Object.fromEntries(Object.keys(compare).map(key => [key, key])))
+        const value = state ? select('Điều hòa', acStates) : input('Ngưỡng', 'number', 30, -10, 60)
+        if (!state) value.step = '.1'
+        fields.append(op, value, state ? '' : '°C')
+        return () => ({ type, zoneId, field, op: op.value, value: state ? value.value : value.valueAsNumber })
+      })
+    })
+  }
   if (type === 'time' && group === 'trigger') {
     const at = input('HH:MM hoặc *:00', 'text', '07:00')
     at.pattern = timePattern.source

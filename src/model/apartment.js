@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { deviceList } from '../home.js'
+import { floors } from '../data/floors.js'
 import { group, box, cylinder, ball, plant, contact, picture, rug, bake, drawing, plane,
   oak, walnut, ivory, ink, sage, brass } from './kit.js'
 
@@ -7,7 +8,7 @@ const wall = '#f3ede2'
 const height = 3.28
 const tau = Math.PI * 2
 
-function shell(p, details) {
+function shell(p, details, floor) {
   box(p, '#d4c5b3', 0, -.28, 0, 12.86, .5, 7.68, .095)
   box(p, wall, 0, -.18, 0, 12.9, .31, 7.72, .055)
   box(p, walnut, 0, -.061, 0, 12.60, .07, 7.4)
@@ -37,8 +38,26 @@ function shell(p, details) {
   box(p, wall, 6.27, .145, -1.28, .25, .29, 4.9, .02)
   box(p, ivory, 0, .098, -3.52, 12.4, .196, .08)
   box(p, ivory, -6.115, .098, 0, .08, .196, 7.22)
-  box(p, wall, 1.89, 1.61, -2.424, .23, 3.22, 2.292, .022)
-  box(p, wall, 1.89, .48, -.534, .23, .96, 1.528, .022)
+  if (floor !== 1) {
+    // Tall central spine and a half-height return with a doorway to the third room.
+    box(p, wall, .1, 1.64, -2.22, .22, 3.28, 2.88)
+    box(p, wall, .1, .56, .17, .22, 1.12, 1.9)
+    box(p, wall, .1, .56, 3.12, .22, 1.12, 1.05)
+    box(p, wall, 4.38, .59, 1.12, 3.84, 1.18, .2)
+    box(p, oak, 4.38, 1.2, 1.12, 3.9, .09, .25)
+    for (const x of [.24, 1.63]) box(p, walnut, x, 1.22, 1.1, .11, 2.44, .17)
+    box(p, walnut, .94, 2.43, 1.1, 1.51, .1, .18)
+    const door = group(p, .26, 0, 1.1)
+    door.rotation.y = -1.2
+    box(door, oak, .63, 1.2, 0, 1.23, 2.38, .088, .02)
+    ball(door, brass, 1.12, 1, .067, .063, .063, .063)
+    box(p, wall, 6.27, .38, -1.15, .26, .76, 4.78)
+    box(p, wall, 6.27, 3.06, -1.15, .26, .44, 4.78)
+    for (const z of [-3.28, .85]) box(p, wall, 6.27, 1.8, z, .26, 2.16, .56)
+    contact(details, 0, -3.4, 20, 1.7)
+    contact(details, -6.15, 0, 1.35, 11)
+    return
+  }
   box(p, wall, 4.73, .48, 1.1, 3.3, .96, .2, .022)
   box(p, oak, 4.73, .979, 1.1, 3.36, .07, .23, .016)
   for (let i = 0; i < 10; i++) box(p, oak, 5.23 + i * .12, 1.88, 1.1, .068, 1.85, .155, .009)
@@ -165,8 +184,6 @@ function bedroom(p, details) {
   cylinder(p, brass, 2.379, .837, -2.822, .18, .07)
   plant(p, 5.868, .01, -2.798, 1.213)
   contact(details, 5.868, -2.798, 1.222, 1.36)
-  box(p, '#fffdf7', 3.996, 2.685, -3.232, 1.878, .555, .393, .079)
-  box(p, '#465452', 3.996, 2.505, -3.026, 1.712, .081, .023, .01)
 }
 
 function screen() {
@@ -222,10 +239,10 @@ function standingFan(p) {
   return (value, dt, speed) => { rotor.rotation.z -= dt * value * speed * 4 }
 }
 
-function accessories(parts, door) {
+function accessories(parts, door, items) {
   const updates = {}
-  for (const item of deviceList) {
-    if (!item.sensor && !['plug', 'camera', 'lock'].includes(item.id)) continue
+  for (const item of items) {
+    if (!item.sensor && !['plug', 'camera', 'lock'].includes(item.type)) continue
     const [x, y, z] = item.position3D
     const unit = item.id === 'lock' ? group(door, .117, 1.34, .96) : group(parts, x, y, z)
     if (x < -5 || x > 6) unit.rotation.y = Math.PI / 2
@@ -247,21 +264,11 @@ function accessories(parts, door) {
   return updates
 }
 
-export function createApartment(scene) {
-  const solid = group(scene)
-  const parts = group(scene)
-  shell(solid, parts)
-  living(solid, parts)
-  kitchen(solid, parts)
-  bedroom(solid, parts)
-  bake(solid)
-  const light = lightFixture(parts, -5.66, 2.052, 2.77, 1)
-  const lamp = lightFixture(parts, 2.379, 1.388, -2.822, .64)
+function entry(parts, updates) {
+  updates.light = lightFixture(parts, -5.66, 2.052, 2.77, 1)
   const tv = new THREE.MeshBasicMaterial({ map: screen() })
   plane(parts, tv, -3.74, 1.74, -3.121, 2.681, 1.492)
-  const vent = box(parts, ivory, 3.996, 2.486, -3.005, 1.712, .094, .053, .009)
-  const led = new THREE.MeshBasicMaterial()
-  box(parts, led, 4.689, 2.681, -3.03, .111, .044, .019)
+  updates.tv = value => tv.color.setScalar(.008 + .992 * value)
   const door = group(parts, 6.257, 0, 1.834)
   box(door, oak, 0, 1.22, .578, .104, 2.382, 1.151, .024)
   for (const s of [-1, 1]) {
@@ -269,8 +276,18 @@ export function createApartment(scene) {
     box(door, ink, s * .068, 1.145, .962, .05, .415, .114, .02)
     box(door, ink, s * .157, 1.174, .893, .107, .058, .236, .016)
   }
+  cylinder(parts, brass, 3.95, 1.05, 1.47, .035, .68)
+  updates.hallLight = lightFixture(parts, 3.95, 1.39, 1.47, .67)
+  updates.fan = standingFan(parts)
+  updates.door = value => { door.rotation.y = -value * 1.42 }
+  return door
+}
+
+function windowUnit(parts, updates, id, curtain, right = false) {
+  const unit = group(parts, right ? 6.234 : -6.234, 0, right ? -1.15 : -.2)
+  if (right) { unit.rotation.y = Math.PI; unit.scale.z = .89 }
   const panes = [-1, 1].map(side => {
-    const pivot = group(parts, -6.234, 1.801, -.2 + side * 1.982)
+    const pivot = group(unit, 0, 1.801, side * 1.982)
     const frame = group(pivot, 0, 0, -side * .989)
     const glass = new THREE.MeshStandardMaterial({ color: '#85c6d6', transparent: true, opacity: .5, roughness: .24 })
     box(frame, glass, 0, 0, 0, .021, 2.01, 1.946).castShadow = false
@@ -282,20 +299,184 @@ export function createApartment(scene) {
     box(frame, ink, .086, -.116, -side * .909, .084, .302, .054, .014)
     return pivot
   })
+  if (id) {
+    const indicator = updates[id]
+    updates[id] = value => {
+      indicator?.(value)
+      panes[0].rotation.y = value * 1.17
+      panes[1].rotation.y = -value * 1.17
+    }
+  }
+  if (!curtain) return
   const curtains = [-1, 1].map(side => {
-    const fabric = group(parts, -5.93, 1.51, -.2 + side * 2)
+    const fabric = group(unit, .304, 1.51, side * 2)
     for (let i = 0; i < 14; i++) box(fabric, i % 2 ? '#e3ceb0' : ivory, i % 2 * .032, 0, -side * (i + .5) / 7, .07, 2.89, .15, .018)
+    bake(fabric)
     return fabric
   })
-  cylinder(parts, brass, 3.95, 1.05, 1.47, .035, .68)
-  return {
-    ...accessories(parts, door), light, lamp,
-    hallLight: lightFixture(parts, 3.95, 1.39, 1.47, .67),
-    fan: standingFan(parts),
-    curtain(value) { for (const fabric of curtains) fabric.scale.z = 1 - .93 * value },
-    tv(value) { tv.color.setScalar(.008 + .992 * value) },
-    ac(value) { vent.rotation.x = value * 1.27; led.color.set(value > .5 ? '#06daaa' : '#d7d8d8') },
-    door(value) { door.rotation.y = -value * 1.42 },
-    window(value) { panes[0].rotation.y = value * 1.17; panes[1].rotation.y = -value * 1.17 },
+  updates[curtain] = value => { for (const fabric of curtains) fabric.scale.z = 1 - .93 * value }
+}
+
+function conditioner(solid, parts, d) {
+  const [x, y, z] = d.position3D
+  box(solid, '#fffdf7', x, y, z, 1.86, .55, .41, .075)
+  box(solid, '#465452', x, y - .18, z + .214, 1.71, .081, .024)
+  const vent = box(parts, ivory, x, y - .2, z + .24, 1.71, .094, .052, .01)
+  const led = new THREE.MeshBasicMaterial()
+  box(parts, led, x + .69, y, z + .21, .115, .05, .019)
+  return value => {
+    vent.rotation.x = value * 1.27
+    led.color.set(value > .5 ? '#06daaa' : '#d7d8d8')
   }
+}
+
+function dining(p, details) {
+  cylinder(p, walnut, 4.73, .53, -1.53, .21, 1.04, .52)
+  cylinder(p, '#edc997', 4.73, 1.07, -1.53, 1.02, .12)
+  for (const z of [-2.79, -.27]) {
+    cylinder(p, ink, 4.73, .3, z, .17, .56, .28)
+    cylinder(p, sage, 4.73, .62, z, .42, .17)
+  }
+  plant(p, 4.73, 1.13, -1.53, .53)
+  contact(details, 4.73, -1.53, 3.4, 4.3)
+}
+
+function bathroom(p) {
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) {
+    box(p, i % 2 === j % 2 ? '#c9e3db' : '#b5d3cd', .61 + i * .73, .033, 1.62 + j * .73, .715, .05, .715)
+  }
+  box(p, ivory, 4.58, .4, 2.41, 2.94, .71, 1.44, .3)
+  box(p, '#83c8ce', 4.58, .753, 2.41, 2.63, .045, 1.14, .02)
+  for (const z of [1.96, 2.85]) cylinder(p, brass, 5.9, .88, z, .052, .27)
+  box(p, oak, 2.65, .57, 1.63, .77, 1.02, .65, .04)
+  cylinder(p, ivory, 2.65, 1.11, 1.65, .36, .23, .26)
+}
+
+function workroom(p, details) {
+  rug(p, -3.34, .1, 4.48, 4.69, '#ece0c3')
+  box(p, walnut, -3.4, 1.08, -2.37, 4.22, .16, 1.41, .048)
+  for (const x of [-5.24, -1.56]) box(p, ink, x, .54, -2.37, .12, 1.07, 1.15)
+  box(p, ink, -3.31, 1.56, -2.7, .17, .76, .15)
+  box(p, ink, -3.31, 1.95, -2.7, 1.88, 1.05, .13, .044)
+  box(p, '#49878a', -3.31, 1.95, -2.62, 1.78, .93, .04)
+  box(p, ivory, -3.31, 1.19, -2.05, 1.18, .048, .36, .02)
+  cylinder(p, ink, -3.34, .4, -.94, .073, .68, .26)
+  box(p, '#457169', -3.34, .73, -.94, 1.08, .24, 1.02, .11)
+  box(p, '#385952', -3.34, 1.26, -.45, 1.09, 1.32, .24, .11).rotation.x = .14
+  plant(p, -1.86, 1.16, -2.63, .76)
+  plant(p, -5.4, 0, 2.63, 1.89, '#c15e43')
+  picture(p, -5.21, 2.07, -3.51, 1.12)
+  const shelf = group(p, -.41, 0, -2.12)
+  shelf.rotation.y = -Math.PI / 2
+  for (const x of [-1.23, 1.23]) box(shelf, walnut, x, 1.32, 0, .08, 2.64, .65)
+  for (let row = 0; row < 4; row++) {
+    box(shelf, oak, 0, .21 + row * .74, 0, 2.53, .076, .68)
+    for (let i = 0; i < 10; i++) box(shelf, [sage, ivory, '#bc6846', '#e0b46b'][(i + row) % 4], -1.04 + .187 * i, .49 + row * .74, 0, .15, .48, .48)
+  }
+  contact(details, -3.4, -1.4, 5.64, 4.5, .06)
+}
+
+function terrace(p, details) {
+  box(p, '#679365', -3.02, .035, -.1, 5.9, .067, 6.89)
+  for (const z of [-2.79, 2.82]) {
+    box(p, '#ab7049', -3.22, .31, z, 3.52, .58, .71, .06)
+    for (let i = 0; i < 5; i++) plant(p, -4.59 + i * .68, .48, z, .74 + (i % 3) * .21, '#ad7045')
+  }
+  for (const x of [-4.56, -2.95]) {
+    box(p, oak, x, .35, 0, 1.27, .31, 3.1, .07)
+    box(p, '#fdf2d3', x, .55, .27, 1.17, .22, 2.53, .088)
+    box(p, '#e9a04f', x, .97, -1.03, 1.17, .27, 1.45, .088).rotation.x = .76
+    for (let j = 0; j < 4; j++) box(p, '#d58950', x, .661, -.46 + j * .48, 1.13, .013, .15)
+  }
+  cylinder(p, walnut, -1.54, .39, .68, .14, .61, .21)
+  cylinder(p, ivory, -1.54, .72, .68, .52, .09)
+  cylinder(p, walnut, -1.54, 1.61, .68, .033, 2.79)
+  cylinder(p, '#e9a75e', -1.54, 2.84, .68, .12, .58, 1.46, 10)
+  // Laundry bench, front-loading washing machine and storage shelves.
+  for (const x of [1.35, 4.68]) box(p, sage, x, .7, -2.66, 1.4, 1.39, 1.59, .05)
+  box(p, ivory, 3, .76, -2.66, 1.61, 1.51, 1.56, .07)
+  for (const [z, radius, color] of [[-1.86, .565, ink], [-1.8, .425, '#63959e']]) {
+    cylinder(p, color, 3, .68, z, radius, .11).rotation.x = Math.PI / 2
+  }
+  box(p, oak, 3, 1.56, -2.65, 4.89, .12, 1.69)
+  for (let i = 0; i < 4; i++) {
+    box(p, i % 2 ? '#ce8d56' : '#edc586', 3.04 + i * .76, .56, 2.08, .72, 1.06, .84, .015)
+    box(p, '#fff2d8', 3.04 + i * .76, .65, 2.51, .32, .14, .02)
+  }
+  contact(details, 3, -2.45, 7, 3)
+}
+
+// The street facade and roof can be lifted away without rebuilding the rooms.
+function facade(parent, floor) {
+  const shell = group(parent), solid = group(shell)
+  const frame = '#314849'
+  const glass = new THREE.MeshStandardMaterial({ color: '#84c7d4', roughness: .2, transparent: true, opacity: .21, depthWrite: false })
+  const roof = floor === 4
+  if (roof) {
+    box(solid, wall, 3.32, 3.4, 0, 6.8, .27, 7.83, .056)
+    for (let i = 0; i < 12; i++) box(solid, oak, -6.34 + i * .52, 3.39, -1.78, .17, .17, 4.02)
+    box(solid, walnut, -3.24, 3.28, .18, 6.44, .17, .21)
+    box(solid, walnut, -6.27, 1.63, .18, .18, 3.26, .21)
+  } else box(solid, wall, 0, 3.33, 0, 12.92, .12, 7.72)
+  const h = roof ? 1.12 : 3.26
+  for (const x of [-6.22, -.16, 6.22]) box(solid, wall, x, h / 2, 3.65, .43, h, .39)
+  for (const x of [-3.2, 3.02]) {
+    const glassHeight = x > 0 ? 3.2 : h
+    box(shell, glass, x, glassHeight / 2, 3.54, 5.98, glassHeight, .045).castShadow = false
+    for (const shift of [-2.86, -1.04, .92, 2.86]) box(solid, frame, x + shift, glassHeight / 2, 3.59, .078, glassHeight, .11)
+    for (const y of [.32, glassHeight - .07]) box(solid, frame, x, y, 3.59, 5.83, .11, .1)
+  }
+  if (floor !== 1) box(solid, wall, 6.27, 1.69, 2.43, .28, 3.15, 2.47)
+  else box(shell, glass, 6.27, 1.69, -1.23, .09, 3.12, 4.79)
+  for (let i = 0; i < 9; i++) box(solid, i % 2 ? '#a86840' : oak, (floor === 2 ? -5.91 : 4.11) + i * .214, 1.65, 3.81, .14, 3.31, .28, .015)
+  if (floor < 4) {
+    box(solid, ivory, 0, .04, 3.99, 12.86, .34, .88, .058)
+    for (const x of [-6.18, -.11, 6.18]) box(solid, frame, x, .62, 4.31, .055, .92, .075)
+    box(solid, frame, 0, 1.08, 4.31, 12.43, .07, .08)
+    box(shell, glass, 0, .64, 4.29, 12.36, .8, .04)
+    const x = floor === 2 ? 3.91 : -4.37
+    box(solid, '#d4c3aa', x, .43, 4.03, 2.84, .48, .57, .041)
+    for (let i = 0; i < 6; i++) plant(solid, x - 1.13 + i * .44, .48, 4.02, .6 + i % 3 * .13, sage)
+  }
+  bake(solid)
+  return shell
+}
+
+export function createApartment(scene) {
+  const updates = {}
+  const levels = floors.map(meta => {
+    const { floor, elevation } = meta
+    const root = group(scene, 0, elevation, 0)
+    root.name = 'T' + floor
+    root.userData = meta
+    const solid = group(root), parts = group(root)
+    const items = deviceList.filter(d => d.floor === floor)
+    shell(solid, parts, floor)
+    let door
+    if (floor === 1) {
+      living(solid, parts)
+      kitchen(group(solid, 2.1), group(parts, 2.1))
+      dining(solid, parts)
+      door = entry(parts, updates)
+    } else if (floor < 4) {
+      bedroom(solid, parts)
+      bathroom(solid)
+      if (floor === 2) bedroom(group(solid, -7.36), group(parts, -7.36))
+      else workroom(solid, parts)
+    } else terrace(solid, parts)
+    Object.assign(updates, accessories(parts, door, items))
+    windowUnit(parts, updates, ['window', 'windowPN1'][floor - 1], ['curtain', 'curtainPN1', 'curtainOffice'][floor - 1])
+    if (floor > 1) windowUnit(parts, updates, floor === 2 && 'windowPN2', floor === 2 && 'curtainPN2', true)
+    for (const d of items) {
+      if (d.type === 'ac') updates[d.id] = conditioner(solid, parts, d)
+      if (d.type === 'light' && !updates[d.id]) {
+        const [x, y, z] = d.position3D
+        if (floor === 4 || d.id === 'deskLight') cylinder(solid, brass, x, y / 2, z, .035, y)
+        updates[d.id] = lightFixture(parts, x, y, z, floor === 4 ? .92 : .64)
+      }
+    }
+    bake(solid)
+    return { root, exterior: facade(root, floor), ...meta }
+  })
+  return { levels, updates }
 }

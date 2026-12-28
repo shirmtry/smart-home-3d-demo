@@ -39,11 +39,12 @@ export function ball(p, color, x, y, z, w, h, d) {
 // Batch the static surfaces, keeping lights and animated parts in separate groups.
 export function bake(root) {
   const pieces = []
-  root.updateMatrixWorld(true)
+  root.updateWorldMatrix(true, true)
+  const inverse = root.matrixWorld.clone().invert()
   root.traverse(object => {
     if (!object.isMesh) return
     const geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry
-    geometry.applyMatrix4(object.matrixWorld)
+    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, object.matrixWorld))
     const colors = new Float32Array(geometry.attributes.position.count * 3)
     for (let i = 0; i < colors.length; i += 3) object.material.color.toArray(colors, i)
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -70,15 +71,18 @@ export function plane(p, material, x, y, z, w, h) {
   return surface
 }
 
-const blur = drawing(128, 128, ctx => {
-  const fill = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  for (const [r, alpha] of [[0, 1], [.4, .8], [.7, .24], [1, 0]]) fill.addColorStop(r, 'rgba(255,255,255,' + alpha + ')')
-  ctx.fillStyle = fill
-  ctx.fillRect(0, 0, 128, 128)
-})
+let blur
+function shadowMap() {
+  return blur ??= drawing(128, 128, ctx => {
+    const fill = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+    for (const [r, alpha] of [[0, 1], [.4, .8], [.7, .24], [1, 0]]) fill.addColorStop(r, 'rgba(255,255,255,' + alpha + ')')
+    ctx.fillStyle = fill
+    ctx.fillRect(0, 0, 128, 128)
+  })
+}
 
 export function contact(p, x, z, w, d, y = .009, opacity = .34) {
-  const mat = new THREE.MeshBasicMaterial({ color: '#492812', map: blur, transparent: true, opacity, depthWrite: false })
+  const mat = new THREE.MeshBasicMaterial({ color: '#492812', map: shadowMap(), transparent: true, opacity, depthWrite: false })
   const patch = plane(p, mat, x, y, z, w, d)
   patch.rotation.x = -Math.PI / 2
   return patch
