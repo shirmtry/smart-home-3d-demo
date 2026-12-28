@@ -1,8 +1,24 @@
 # Nhà Mình · Smart Home 3D
 
-Căn hộ tương tác dùng tiếng Việt. Bạn có thể xem nội thất từ nhiều góc, bật đèn bằng giọng nói, mở cửa sổ bằng tin nhắn và chạy một chuỗi hành động bằng một lần nhấn. Dự án chạy hoàn toàn ở phía trình duyệt và phù hợp để làm mẫu cho một trang điều khiển nhà thông minh.
+## Demo trực tuyến
 
-![Giao diện Nhà Mình với căn hộ 3D, sáu điểm điều khiển và trợ lý tiếng Việt](docs/tong-quan.png)
+[**Mở căn hộ trên Vercel**](https://smart-home-3d-demo.vercel.app/) · [Mã nguồn trên GitHub](https://github.com/shirmtry/smart-home-3d-demo) · [Tạo kho từ mẫu](https://github.com/shirmtry/smart-home-3d-demo/generate)
+
+Để thử giọng nói, hãy mở bản Vercel bằng trình duyệt hỗ trợ Web Speech API, nhấn **Nhấn để nói**, cấp quyền micro và nói **bật đèn**. Tính năng này cần HTTPS hoặc `localhost`. Bản Vercel có sẵn HTTPS nên bạn có thể thử ngay trên máy tính hoặc điện thoại.
+
+Bạn có thể xoay căn hộ 3D, điều khiển từng thiết bị, nhập lệnh tiếng Việt hoặc chạy một chuỗi hành động bằng một lần nhấn. Ứng dụng mô phỏng các thiết bị ngay trong trình duyệt.
+
+## Ảnh minh chứng
+
+![Tổng quan](docs/tong-quan.png)
+
+Lệnh **bật đèn** làm sáng đèn đứng cạnh sofa. Số thiết bị hoạt động tăng từ 3 lên 4.
+
+![Lệnh giọng nói](docs/lenh-giong-noi.png)
+
+Khi nhập **mở cửa sổ** vào ô chat, hai cánh cửa sổ bên trái mở vào trong.
+
+![Mở cửa sổ](docs/mo-cua-so.png)
 
 ## 1. Tính năng và phạm vi
 
@@ -104,6 +120,7 @@ smart-home-3d-demo/
 │   └── voice.js           Web Speech API và xử lý lỗi micro
 ├── tests/                 Kiểm thử quy tắc, kịch bản và sự kiện giọng nói
 ├── .gitignore
+├── .vercelignore          Loại tệp tạm và tài liệu khỏi gói tải lên bằng Vercel CLI
 ├── index.html
 ├── package.json
 ├── package-lock.json
@@ -126,36 +143,35 @@ npm run preview
 - Để nghiệm thu trên trình duyệt, kiểm tra đủ sáu bảng thiết bị, thử hai câu lệnh ở mục 4 rồi chạy ba kịch bản. Đối chiếu lịch sử theo thời gian với bảng ở mục 5. Thử dừng một kịch bản giữa chừng để xác nhận các bước sau đã bị hủy.
 - Để kiểm tra micro vật lý, chọn đúng đầu vào của hệ điều hành, cấp quyền cho trang và nói **bật đèn** khi đèn phòng khách đang tắt. Kiểm tra cả câu đã nghe và ánh sáng trên tường cạnh sofa.
 
-## 8. Đưa dự án lên GitHub
+## 8. Mã nguồn trên GitHub
 
-Cần Git và tài khoản GitHub đã được xác thực trên máy. Tạo kho trống tên `smart-home-3d-demo` trên GitHub. Bỏ chọn các mục khởi tạo README, giấy phép và .gitignore khi tạo kho. Tại thư mục chứa `package.json`, thay `TEN_GITHUB` bằng tên người dùng hoặc tổ chức sở hữu kho.
+Kho công khai [shirmtry/smart-home-3d-demo](https://github.com/shirmtry/smart-home-3d-demo) dùng nhánh chính `main`. Để xem và chạy mã nguồn trong một thư mục mới, dùng PowerShell rồi làm theo mục 3.
 
 ```powershell
-git init -b main
-git add .
-git status --short
-git commit -m "Tạo bản demo nhà thông minh 3D tiếng Việt"
-git remote add origin https://github.com/TEN_GITHUB/smart-home-3d-demo.git
-git push -u origin main
+git clone https://github.com/shirmtry/smart-home-3d-demo.git
+Set-Location -LiteralPath '.\smart-home-3d-demo'
 ```
 
-Kiểm tra `git status --short` trước khi commit. Các tệp nguồn, ảnh trong `docs/`, `package.json` và `package-lock.json` cần có trong kho. `node_modules/`, `dist/`, `.local/` và `.vercel/` đã được bỏ qua. Nếu đã có kho hoặc remote, kiểm tra `git remote -v` rồi bỏ qua các lệnh khởi tạo tương ứng.
+Trước mỗi lần đẩy thay đổi, kiểm tra `git status --short`. Giữ `package-lock.json` và ba ảnh trong `docs/` ở trong kho. Git bỏ qua `node_modules/`, `dist/`, `.local/`, `.vercel/`, `.env*` và `*.log`.
 
-## 9. Bật và dùng làm template
+## 9. Dùng làm template
 
-1. Với quyền quản trị kho, mở **Settings → General** trên GitHub, chọn **Template repository**.
-2. Từ trang chính của kho, chọn **Use this template → Create a new repository**. Điền chủ sở hữu, tên mới và phạm vi truy cập rồi tạo kho.
-3. Clone kho mới, chạy `npm install` và `npm run dev`. Đổi tên gói trong `package.json`, tiêu đề và tên hiển thị trong `index.html`, cùng logo `public/logo.svg`. Chạy lại `npm install` để cập nhật tên trong tệp khóa.
-4. Sửa thiết bị, kịch bản và mô hình theo mục 11. Cập nhật kiểm thử, ảnh minh họa và README trước khi phát hành bản riêng.
+1. Chọn [Tạo kho từ mẫu Nhà Mình](https://github.com/shirmtry/smart-home-3d-demo/generate) hoặc mở [kho mẫu](https://github.com/shirmtry/smart-home-3d-demo) rồi chọn **Use this template → Create a new repository**.
+2. Chọn chủ sở hữu, tên và quyền truy cập. Tạo kho rồi clone **kho mới** về máy.
+3. Đổi tên gói trong `package.json`, tiêu đề trong `index.html` và logo trong `public/logo.svg`. Chạy `npm install` để cập nhật tệp khóa rồi chạy `npm run dev`.
+4. Tùy chỉnh thiết bị và kịch bản theo mục 11. Thay các liên kết demo, kho mẫu và ảnh bằng nội dung của bạn. Nếu muốn chia sẻ kho mới làm mẫu, bật **Settings → General → Template repository**.
 
-## 10. Deploy Vercel
+## 10. Deploy lên Vercel
 
-1. Đăng nhập Vercel, kết nối GitHub và cho phép Vercel truy cập kho đã chọn.
-2. Chọn **Add New → Project**, tìm kho ở phần nhập dự án từ Git rồi chọn **Import**.
-3. Giữ thư mục gốc của kho làm **Root Directory** khi `package.json` nằm ngay ở đó. Vercel có thể tự nhận diện Vite. Giữ mặc định rồi chọn **Deploy**. Dự án đã có script `build` và tệp khóa npm, không cần nhập lệnh build, thư mục đầu ra, biến môi trường hay quy tắc chuyển hướng riêng.
-4. Mở URL HTTPS của bản triển khai. Kiểm tra mô hình, micro, chat và kịch bản trên thiết bị đích. Khi dùng tích hợp Git, đẩy thay đổi lên nhánh sản xuất đã chọn để cập nhật trang.
+[Bản production của Nhà Mình](https://smart-home-3d-demo.vercel.app/) được kết nối với nhánh `main` của [kho GitHub](https://github.com/shirmtry/smart-home-3d-demo). Khi bạn tạo kho từ mẫu, hãy triển khai kho mới để có URL riêng.
 
-Nếu Vercel không hiện Vite, kiểm tra thư mục gốc đã chứa cả `index.html`, `package.json` và `package-lock.json` chưa. Kết quả mong đợi khi chạy `npm run build` là `dist/index.html` và các tài nguyên trong `dist/assets/`.
+1. Đăng nhập Vercel bằng GitHub và cho phép truy cập kho mới.
+2. Chọn **Add New → Project**.
+3. Tìm kho vừa tạo rồi chọn **Import**.
+4. Giữ thư mục gốc chứa `package.json` và cấu hình mặc định của Vite. Script `npm run build` tạo thư mục `dist/`. Ứng dụng không cần biến môi trường hay tệp `vercel.json`.
+5. Chọn **Deploy**, mở URL HTTPS vừa nhận rồi thử các thao tác ở mục 4 và 5.
+
+Nếu dùng Vercel CLI, đăng nhập bằng `vercel login` rồi chạy `vercel --prod --yes` trong thư mục dự án. Tệp `.vercelignore` giữ bộ nhớ đệm, tệp môi trường, bản build cũ, ảnh minh chứng và kiểm thử ở ngoài gói tải lên. Dùng `vercel deploy --dry` để xem danh sách tệp trước khi triển khai.
 
 ## 11. Mở rộng
 
