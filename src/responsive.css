@@ -1,0 +1,100 @@
+@media (max-height: 800px) and (min-width: 921px) {
+  :root { --pad: 18px; --head: 65px; }
+  .workspace { gap: 10px; }
+  .scenarios .heading { margin-bottom: 9px; }
+  #viewport { inset-block: 57px 0; }
+  .chat-header { padding-block: 14px; }
+  .voice { padding: 16px 0 20px; }
+  #mic { width: 60px; height: 60px; }
+  .conversation { padding-top: 17px; }
+}
+@media (max-width: 1190px) {
+  :root { --gap: 20px; }
+  main { grid-template-columns: minmax(0, 1fr) 314px; }
+  .scene { gap: 9px; padding: 10px; border-radius: 15px; }
+  .scene .badge { width: 37px; height: 37px; border-radius: 12px; }
+  .scene .badge svg { width: 20px; }
+  .play { width: 25px; height: 25px; }
+  .caption strong { font-size: 14px; }
+  .caption small { font-size: 11px; }
+  .wave b { width: 2px; }
+  .pin { width: 34px; height: 34px; }
+}
+@media (min-width: 921px) and (max-width: 980px) {
+  .scene { padding-inline: 8px; gap: 7px; }
+  .scene .caption strong { font-size: 13px; }
+  .play { width: 21px; height: 21px; }
+}
+@media (max-width: 920px) {
+  :root { --head: 65px; }
+  main { height: auto; grid-template-columns: 100%; grid-template-rows: auto auto; padding-block: 18px; }
+  .workspace { grid-template-rows: clamp(368px, 66vw, 590px) auto; }
+  .brand { font-size: 20px; }
+  .brand img { width: 36px; height: 36px; }
+  .status { display: none; }
+  aside { height: 490px; }
+  .chat-header { padding-block: 13px; }
+  .conversation { padding-block: 13px; }
+  #suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  #suggestions p { flex-basis: 100%; }
+  #suggestions button { font-size: 12px; padding: 7px 10px; }
+  .voice { padding: 15px 0 17px; }
+  #mic { width: 56px; height: 56px; }
+  #voice-status { margin-top: 18px; }
+  #viewport { inset-block: 53px 6px; }
+  .night::before { border-radius: 0 0 16px 0; }
+  #chat input { font-size: 16px; }
+}
+@media (max-width: 660px) {
+  :root { --gap: 15px; --head: 98px; }
+  .bar { flex-wrap: wrap; padding-top: 9px; }
+  .brand { gap: 8px; }
+  .brand img { width: 33px; height: 33px; }
+  .tools { gap: 13px; }
+  #settings { width: 34px; height: 34px; }
+  .status { display: flex; font-size: 11px; }
+  nav { width: 100%; height: 42px; order: 3; justify-content: space-around; gap: 0; align-self: end; }
+  nav button { font-size: 12px; gap: 6px; }
+  nav svg { width: 16px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 17px; }
+  .stats { gap: 10px; font-size: 11px; }
+  .stats > span { gap: 3px; }
+  .stats > span:last-child { padding-left: 9px; }
+  .stats svg { width: 14px; height: 14px; }
+  .display-options { position: absolute; right: 0; top: -4px; gap: 6px; }
+  .square { width: 33px; height: 33px; }
+  .square, .mode { border-radius: 10px; }
+  .mode { padding: 2px; }
+  .mode button { width: 29px; height: 27px; }
+  .display-options svg { width: 16px; }
+  .gesture { display: none; }
+  .view-footer { justify-content: center; }
+  .camera { border-radius: 20px; padding: 1px 5px; }
+  .camera button { height: 32px; width: 36px; }
+  .workspace { grid-template-rows: clamp(333px, 92vw, 515px) auto; gap: 18px; }
+  #viewport { inset: 54px -12px 34px; }
+  .pin { width: 29px; height: 29px; border-width: 1.5px; box-shadow: 0 0 0 3px #ffffff5c, 0 2px 6px #132f3459; }
+  .pin svg { width: 16px; }
+  .pin:hover::after { display: none; }
+  #panel { left: 50%; translate: -50% 0; bottom: 20px; }
+  .scenarios .heading { margin-bottom: 9px; }
+  #progress { font-size: 11px; }
+  #scenario-list { gap: 7px; }
+  .scene { flex-direction: column; align-items: flex-start; padding: 11px; }
+  .scene .badge { width: 32px; height: 32px; border-radius: 10px; }
+  .scene .badge svg { width: 18px; }
+  .scene .caption { gap: 4px; }
+  .scene .caption strong { font-size: clamp(11px, 3.24vw, 14px); }
+  .play { position: absolute; right: 10px; width: 22px; height: 22px; background: none; }
+  .play svg { width: 10px; }
+  #device-list { grid-template-columns: 100%; gap: 10px; margin-top: 12px; }
+  .device { min-height: 65px; padding: 10px; }
+  aside { border-radius: 19px; height: 510px; --chat-pad: 15px; }
+  .bubble { font-size: 13px; }
+  #suggestions { gap: 5px; }
+  #suggestions button svg:last-child { display: none; }
+  #suggestions button { gap: 4px; padding: 7px 8px; }
+  .expanded #viewport { inset-block: 74px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after, *::before { transition: none !important; animation: none !important; } }
