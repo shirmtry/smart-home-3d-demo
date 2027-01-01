@@ -45,7 +45,7 @@
               </div>
             </div>
             <div class="display-options">
-              <div class="mode">
+              <div class="mode" role="group" aria-label="Ánh sáng mô phỏng">
                 <button data-mode="day" title="Ban ngày" aria-label="Ban ngày" aria-pressed="true"><i data-icon="sun"></i></button>
                 <button data-mode="night" title="Ban đêm" aria-label="Ban đêm" aria-pressed="false"><i data-icon="moon"></i></button>
               </div>
@@ -54,15 +54,15 @@
           </div>
           <div class="model-bar">
             <div class="segments" role="group" aria-label="Góc nhìn">
-              <button data-layout="overview" aria-pressed="true">Toàn cảnh</button>
-              <button data-layout="floor">Theo tầng</button>
-              <button data-layout="plan">Mặt bằng</button>
-              <button data-layout="cutaway">Cutaway</button>
+              <button data-layout="overview" aria-pressed="true" title="Khám phá toàn bộ ngôi nhà">Toàn cảnh</button>
+              <button data-layout="floor" title="Xem nội thất từng tầng">Theo tầng</button>
+              <button data-layout="plan" title="Chuyển sang mặt bằng 2D">Mặt bằng</button>
+              <button data-layout="cutaway" title="Tách các tầng để xem bên trong">Tách tầng</button>
             </div>
             <div class="segments" role="group" aria-label="Chọn tầng">
               <button data-floor="0" aria-pressed="true">Tất cả</button>
-              <button data-floor="1">T1</button><button data-floor="2">T2</button>
-              <button data-floor="3">T3</button><button data-floor="4">T4</button>
+              <button data-floor="1" title="Tầng 1 · Sinh hoạt chung">T1</button><button data-floor="2" title="Tầng 2 · Nghỉ ngơi">T2</button>
+              <button data-floor="3" title="Tầng 3 · Làm việc và nghỉ ngơi">T3</button><button data-floor="4" title="Tầng 4 · Sân thượng">T4</button>
             </div>
           </div>
           <div id="viewport">
@@ -81,7 +81,7 @@
               <button data-layer="controls" aria-pressed="false">Điều khiển</button>
               <button data-layer="sensors" aria-pressed="false">Cảm biến</button>
             </div>
-            <div class="camera">
+            <div class="camera" role="group" aria-label="Điều chỉnh góc nhìn 3D">
               <button data-camera="out" aria-label="Thu nhỏ" title="Thu nhỏ"><i data-icon="minus"></i></button>
               <button data-camera="in" aria-label="Phóng to" title="Phóng to"><i data-icon="plus"></i></button>
               <span></span>

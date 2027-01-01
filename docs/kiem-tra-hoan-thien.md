@@ -4,7 +4,7 @@
 
 ## Kết quả
 
-- 202/202 kiểm thử Node đạt; `npm run build` thành công, xuất cả landing page và nhà mẫu riêng.
+- 208/208 kiểm thử Node đạt; `npm run build` thành công, xuất cả landing page và nhà mẫu riêng.
 - Trang `/` là landing page dành cho khách; `/demo.html` là nhà mẫu tương tác. Đã thử liên kết đi/về và các đường dẫn mở trực tiếp đúng tab.
 - Landing không khởi tạo 3D. Các kịch bản xem trước, tăng/giảm nhiệt độ, ánh sáng, đổi mặt bằng và dialog phóng to đều hoạt động.
 - Luồng cấu hình: chọn gói → giữ thông tin diện tích/loại nhà → chọn ưu tiên → tạo đề xuất → tải TXT/JSON → chỉnh lại làm vô hiệu bản cũ → khôi phục lựa chọn sau tải lại. Tên/số điện thoại không được lưu cục bộ hoặc gửi đi.
@@ -21,6 +21,13 @@
 - PDF mới có sáu trang A3 ngang; máy chủ trả về HTTP 200 với kiểu `application/pdf`. Bộ HTML độc lập có sáu trang SVG vector. Lệnh `npm run drawings:pdf` sinh lại SVG, HTML, CSV và PDF bằng trình duyệt cài tại máy.
 
 ## Các lỗi đã sửa
+
+- Camera xoay, nhìn từ trên, thu phóng và đặt lại dùng chuyển động nội suy; có thể đổi đích khi đang chuyển động. Giảm chuyển động hoàn tất ngay và tắt quán tính.
+- Vật liệu giữ các nhóm tường, gỗ, kim loại và kính; ánh sáng môi trường được sinh tại máy, không tải HDR từ bên ngoài. Khung xem, nhãn và nút điều khiển có giao diện ngày/đêm.
+- Mô hình giảm từ 340.610 xuống 206.498 tam giác. Kiểm tra WebGL trực tiếp ghi nhận toàn cảnh giảm từ 255 xuống 163 lệnh vẽ/khung; tầng 1 từ 90 xuống 51. Đây là số lệnh vẽ trên Chrome SwiftShader, không phải phép đo FPS trên GPU thật.
+- Toàn cảnh đứng yên, chế độ đêm đã ổn định và tab mô hình bị ẩn đều không phát sinh khung vẽ mới trong mẫu kiểm tra 1,3 giây. Camera khôi phục độ phân giải khi dừng.
+- Đã thử thao tác đổi tầng/camera liên tiếp, giảm chuyển động và mất/khôi phục WebGL; giữ đủ 48 hotspot và tái tạo ánh sáng môi trường sau khôi phục.
+- Khi kéo chuột để ngắt chuyển động camera, bóng ở chế độ từng tầng được khôi phục. Khi đổi kích thước, kích thước hotspot được đo lại kể cả lớp thiết bị đang ẩn.
 
 - Thay đổi thông số thủ công hủy các bước kịch bản còn chờ.
 - Hủy micro không báo thiếu lệnh; callback đến muộn hoặc kết thúc đồng bộ không làm kẹt trạng thái nghe.

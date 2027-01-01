@@ -2,8 +2,18 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export const ivory = '#fff9ed', oak = '#c68d59', walnut = '#895437', ink = '#292f33'
+export const ivory = '#f7f3e9', oak = '#ba9068', walnut = '#7c5942', ink = '#292f33'
 export const sage = '#789886', brass = '#c18a43'
+
+const woods = new Set([oak, walnut, '#d09b6b', '#d4a271', '#d1a06e', '#e1b582', '#d49963', '#b67f54', '#edc997',
+  '#cdaa83', '#d8b894', '#cfaf89', '#d4b38e', '#c8a37e', '#dfbd97', '#d2af88'])
+const metals = new Set([ink, '#314849', '#394946', '#455754', '#546462'])
+function surface(color) {
+  if (color === brass) return { roughness: .3, metalness: .68 }
+  if (metals.has(color)) return { roughness: .42, metalness: .32 }
+  if (woods.has(color)) return { roughness: .64, metalness: 0 }
+  return { roughness: .88, metalness: 0 }
+}
 
 export function group(parent, x = 0, y = 0, z = 0) {
   const item = new THREE.Group()
@@ -13,7 +23,7 @@ export function group(parent, x = 0, y = 0, z = 0) {
 }
 
 function mesh(parent, geometry, color, x, y, z) {
-  const mat = color.isMaterial ? color : new THREE.MeshStandardMaterial({ color })
+  const mat = color.isMaterial ? color : new THREE.MeshStandardMaterial({ color, ...surface(color) })
   const item = new THREE.Mesh(geometry, mat)
   item.position.set(x, y, z)
   item.castShadow = item.receiveShadow = true
@@ -22,36 +32,74 @@ function mesh(parent, geometry, color, x, y, z) {
 }
 
 export function box(p, color, x, y, z, w, h, d, r = 0) {
-  const geo = r ? new RoundedBoxGeometry(w, h, d, r > .085 ? 3 : 1, r) : new THREE.BoxGeometry(w, h, d)
+  const geo = r ? new RoundedBoxGeometry(w, h, d, r > .085 ? 2 : 1, r) : new THREE.BoxGeometry(w, h, d)
   return mesh(p, geo, color, x, y, z)
 }
 
-export function cylinder(p, color, x, y, z, top, h, bottom = top, sides = 32) {
-  return mesh(p, new THREE.CylinderGeometry(top, bottom, h, sides), color, x, y, z)
+export function cylinder(p, color, x, y, z, top, h, bottom = top, sides) {
+  const radius = Math.max(top, bottom)
+  const segments = sides ?? (radius > .55 ? 32 : radius > .23 ? 24 : radius > .1 ? 20 : 12)
+  return mesh(p, new THREE.CylinderGeometry(top, bottom, h, segments), color, x, y, z)
 }
 
 export function ball(p, color, x, y, z, w, h, d) {
-  const b = mesh(p, new THREE.SphereGeometry(1, 16, 12), color, x, y, z)
+  const tiny = Math.max(w, h, d) < .15
+  const b = mesh(p, new THREE.SphereGeometry(1, tiny ? 10 : 12, tiny ? 6 : 8), color, x, y, z)
   b.scale.set(w, h, d)
   return b
 }
 
-// Batch the static surfaces, keeping lights and animated parts in separate groups.
+// Keep a handful of finish families while batching the static geometry.
+// Clone before transforming: several objects may refer to the same geometry.
 export function bake(root) {
-  const pieces = []
+  const batches = new Map(), sources = []
+  const geometries = new Set(), materials = new Set()
   root.updateWorldMatrix(true, true)
   const inverse = root.matrixWorld.clone().invert()
   root.traverse(object => {
-    if (!object.isMesh) return
-    const geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry
+    const material = object.material
+    if (!object.isMesh || !material?.isMeshStandardMaterial || material.transparent || material.map || material.emissive.getHex() !== 0) return
+    const key = [material.roughness, material.metalness, material.envMapIntensity, material.side].join(':')
+    if (!batches.has(key)) batches.set(key, { pieces: [], material })
+    const geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone()
     geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, object.matrixWorld))
     const colors = new Float32Array(geometry.attributes.position.count * 3)
-    for (let i = 0; i < colors.length; i += 3) object.material.color.toArray(colors, i)
+    const existing = geometry.attributes.color
+    for (let i = 0; i < colors.length; i += 3) {
+      material.color.toArray(colors, i)
+      if (existing) for (let channel = 0; channel < 3; channel++) colors[i + channel] *= existing.array[i + channel]
+    }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    pieces.push(geometry)
+    batches.get(key).pieces.push(geometry)
+    sources.push(object)
+    geometries.add(object.geometry)
+    materials.add(material)
   })
-  root.clear()
-  mesh(root, mergeGeometries(pieces), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .89 }), 0, 0, 0)
+  for (const { pieces, material } of batches.values()) {
+    const merged = mergeGeometries(pieces)
+    const finish = material.clone()
+    finish.color.set(0xffffff)
+    finish.vertexColors = true
+    mesh(root, merged, finish, 0, 0, 0)
+    for (const piece of pieces) piece.dispose()
+  }
+  for (const object of sources) {
+    let parent = object.parent
+    object.removeFromParent()
+    while (parent !== root && parent?.isGroup && !parent.children.length) {
+      const next = parent.parent
+      parent.removeFromParent()
+      parent = next
+    }
+  }
+  let owner = root
+  while (owner.parent) owner = owner.parent
+  owner.traverse(object => {
+    geometries.delete(object.geometry)
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.delete(material)
+  })
+  for (const geometry of geometries) geometry.dispose()
+  for (const material of materials) material.dispose()
 }
 
 export function drawing(w, h, draw) {

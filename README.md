@@ -26,7 +26,7 @@
 
 | Khám phá | Bạn có thể làm gì? |
 | --- | --- |
-| **Không gian sống 3D** | Xoay, thu phóng, xem từng tầng và tách tầng bằng chế độ Cutaway. Bấm trực tiếp vào thiết bị để điều khiển. |
+| **Không gian sống 3D** | Xoay, thu phóng và chuyển góc nhìn mượt; xem nội thất bằng chế độ Tách tầng. Bấm trực tiếp vào thiết bị để điều khiển. |
 | **Tiện nghi theo từng phòng** | Đặt nhiệt độ riêng cho 7 vùng, chọn chế độ điều hòa, tốc độ gió và theo dõi phản hồi mô phỏng. |
 | **Điều khiển bằng tiếng Việt** | Gõ câu lệnh hoặc dùng micro trên trình duyệt tương thích. Thử đặt nhiệt độ nhiều phòng trong cùng một câu. |
 | **Kịch bản theo sinh hoạt** | Chạy Về nhà, Đi ngủ hoặc Ra khỏi nhà; theo dõi từng bước và dừng khi cần. |
@@ -63,7 +63,7 @@ Bộ tài liệu gồm mặt bằng T1–T4, mặt cắt lõi thang và sơ đ�
 
 **JavaScript · Vite · Three.js · Web Speech API · Lucide · Be Vietnam Pro**
 
-Trang giới thiệu và nhà mẫu là hai trang riêng; đồ họa 3D chỉ khởi tạo khi vào nhà mẫu. Mô hình được dựng bằng mã, font và biểu tượng được đóng gói cùng ứng dụng. Các quy tắc và nhật ký được lưu cục bộ trong trình duyệt.
+Trang giới thiệu và nhà mẫu là hai trang riêng; đồ họa 3D chỉ khởi tạo khi vào nhà mẫu. Mô hình được dựng bằng mã, có vật liệu và ánh sáng môi trường riêng; độ phân giải điều chỉnh khi tương tác và trở về chi tiết cao khi dừng. Font và biểu tượng được đóng gói cùng ứng dụng. Các quy tắc và nhật ký được lưu cục bộ trong trình duyệt.
 
 ### Chạy tại máy
 

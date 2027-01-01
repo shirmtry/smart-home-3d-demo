@@ -12,7 +12,7 @@ function shell(p, details, floor) {
   box(p, '#d4c5b3', 0, -.28, 0, 12.86, .5, 7.68, .095)
   box(p, wall, 0, -.18, 0, 12.9, .31, 7.72, .055)
   box(p, walnut, 0, -.061, 0, 12.60, .07, 7.4)
-  const boards = ['#dfad79', '#e6b988', '#dfb080', '#e6b784', '#e1ae7e', '#eabc8a', '#e3b382']
+  const boards = ['#cdaa83', '#d8b894', '#cfaf89', '#d4b38e', '#c8a37e', '#dfbd97', '#d2af88']
   for (let row = 0; row < 22; row++) {
     let start = -6.3
     for (let n = 0; start < 6.29; n++) {
@@ -224,27 +224,32 @@ function lightFixture(p, x, y, z, scale) {
 
 function standingFan(p) {
   const stand = group(p, -.52, 0, 2.8)
-  cylinder(stand, ink, 0, .075, 0, .31, .13, .34)
-  cylinder(stand, ivory, 0, .73, 0, .048, 1.29)
-  const hub = group(stand, 0, 1.4, 0)
+  const fixed = group(stand)
+  cylinder(fixed, ink, 0, .075, 0, .31, .13, .34)
+  cylinder(fixed, ivory, 0, .73, 0, .048, 1.29)
+  const hub = group(fixed, 0, 1.4, 0)
   hub.rotation.y = -.9
   cylinder(hub, '#495e58', 0, 0, -.08, .45, .14).rotation.x = Math.PI / 2
-  const rotor = group(hub)
+  const rotor = group(stand, 0, 1.4, 0)
+  rotor.rotation.y = -.9
   for (let i = 0; i < 4; i++) {
     const blade = group(rotor)
     blade.rotation.z = i * Math.PI / 2
     ball(blade, '#bfe4d6', 0, .22, .018, .097, .19, .03)
   }
   ball(hub, ivory, 0, 0, .066, .098, .098, .05)
+  bake(fixed)
+  bake(rotor)
   return (value, dt, speed) => { rotor.rotation.z -= dt * value * speed * 4 }
 }
 
-function accessories(parts, door, items) {
+function accessories(solid, parts, door, items) {
   const updates = {}
   for (const item of items) {
     if (!item.sensor && !['plug', 'camera', 'lock'].includes(item.type)) continue
     const [x, y, z] = item.position3D
-    const unit = item.id === 'lock' ? group(door, .117, 1.34, .96) : group(parts, x, y, z)
+    const mountedOnDoor = item.id === 'lock'
+    const unit = mountedOnDoor ? group(door, .117, 1.34, .96) : group(solid, x, y, z)
     if (x < -5 || x > 6) unit.rotation.y = Math.PI / 2
     if (item.type === 'motion') ball(unit, ivory, 0, 0, 0, .145, .11, .12)
     else if (item.type === 'smoke') cylinder(unit, ivory, 0, 0, 0, .215, .11)
@@ -258,7 +263,9 @@ function accessories(parts, door, items) {
       }
     }
     const indicator = new THREE.MeshBasicMaterial()
-    ball(unit, indicator, 0, -.058, item.type === 'camera' ? .17 : .099, .036, .028, .032)
+    const status = mountedOnDoor ? unit : group(parts, x, y, z)
+    status.rotation.copy(unit.rotation)
+    ball(status, indicator, 0, -.058, item.type === 'camera' ? .17 : .099, .036, .028, .032)
     updates[item.id] = v => indicator.color.set(v > .5 ? (['smoke', 'leak'].includes(item.id) ? '#f22438' : '#ffc43d') : '#19ae90')
   }
   return updates
@@ -276,6 +283,7 @@ function entry(parts, updates) {
     box(door, ink, s * .068, 1.145, .962, .05, .415, .114, .02)
     box(door, ink, s * .157, 1.174, .893, .107, .058, .236, .016)
   }
+  bake(door)
   cylinder(parts, brass, 3.95, 1.05, 1.47, .035, .68)
   updates.hallLight = lightFixture(parts, 3.95, 1.39, 1.47, .67)
   updates.fan = standingFan(parts)
@@ -286,17 +294,19 @@ function entry(parts, updates) {
 function windowUnit(parts, updates, id, curtain, right = false) {
   const unit = group(parts, right ? 6.234 : -6.234, 0, right ? -1.15 : -.2)
   if (right) { unit.rotation.y = Math.PI; unit.scale.z = .89 }
+  const glass = new THREE.MeshStandardMaterial({ color: '#bad1cd', transparent: true, opacity: .26, roughness: .16, metalness: .12, depthWrite: false })
   const panes = [-1, 1].map(side => {
     const pivot = group(unit, 0, 1.801, side * 1.982)
     const frame = group(pivot, 0, 0, -side * .989)
-    const glass = new THREE.MeshStandardMaterial({ color: '#85c6d6', transparent: true, opacity: .5, roughness: .24 })
     box(frame, glass, 0, 0, 0, .021, 2.01, 1.946).castShadow = false
+    const metal = group(frame)
     for (const edge of [-1, 1]) {
-      box(frame, '#455754', 0, edge * .987, 0, .094, .076, 1.987)
-      box(frame, '#455754', 0, 0, edge * .96, .095, 2.018, .061)
+      box(metal, '#455754', 0, edge * .987, 0, .094, .076, 1.987)
+      box(metal, '#455754', 0, 0, edge * .96, .095, 2.018, .061)
     }
-    box(frame, '#546462', 0, -.43, 0, .076, .047, 1.979)
-    box(frame, ink, .086, -.116, -side * .909, .084, .302, .054, .014)
+    box(metal, '#546462', 0, -.43, 0, .076, .047, 1.979)
+    box(metal, ink, .086, -.116, -side * .909, .084, .302, .054, .014)
+    bake(metal)
     return pivot
   })
   if (id) {
@@ -409,15 +419,19 @@ function terrace(p, details) {
 // The street facade and roof can be lifted away without rebuilding the rooms.
 function facade(parent, floor) {
   const shell = group(parent), solid = group(shell)
-  const frame = '#314849'
-  const glass = new THREE.MeshStandardMaterial({ color: '#84c7d4', roughness: .2, transparent: true, opacity: .21, depthWrite: false })
+  const frame = '#394946'
+  const glass = new THREE.MeshStandardMaterial({ color: '#b6cfcd', roughness: .16, metalness: .12, transparent: true, opacity: .13, depthWrite: false })
   const roof = floor === 4
   if (roof) {
     box(solid, wall, 3.32, 3.4, 0, 6.8, .27, 7.83, .056)
+    box(solid, '#cec8ba', 3.32, 3.255, 0, 6.68, .045, 7.7)
     for (let i = 0; i < 12; i++) box(solid, oak, -6.34 + i * .52, 3.39, -1.78, .17, .17, 4.02)
     box(solid, walnut, -3.24, 3.28, .18, 6.44, .17, .21)
     box(solid, walnut, -6.27, 1.63, .18, .18, 3.26, .21)
-  } else box(solid, wall, 0, 3.33, 0, 12.92, .12, 7.72)
+  } else {
+    box(solid, wall, 0, 3.33, 0, 12.92, .12, 7.72)
+    box(solid, '#b8b3a7', 0, 3.244, 3.75, 12.32, .045, .06)
+  }
   const h = roof ? 1.12 : 3.26
   for (const x of [-6.22, -.16, 6.22]) box(solid, wall, x, h / 2, 3.65, .43, h, .39)
   for (const x of [-3.2, 3.02]) {
@@ -425,6 +439,10 @@ function facade(parent, floor) {
     box(shell, glass, x, glassHeight / 2, 3.54, 5.98, glassHeight, .045).castShadow = false
     for (const shift of [-2.86, -1.04, .92, 2.86]) box(solid, frame, x + shift, glassHeight / 2, 3.59, .078, glassHeight, .11)
     for (const y of [.32, glassHeight - .07]) box(solid, frame, x, y, 3.59, 5.83, .11, .1)
+    box(solid, '#b8b3a7', x, .16, 3.64, 5.79, .055, .21)
+    if (!roof || x > 0) {
+      for (const dx of [-.84, -.64]) box(solid, brass, x + dx, 1.36, 3.66, .024, .31, .035, .007)
+    }
   }
   if (floor !== 1) box(solid, wall, 6.27, 1.69, 2.43, .28, 3.15, 2.47)
   else box(shell, glass, 6.27, 1.69, -1.23, .09, 3.12, 4.79)
@@ -433,6 +451,7 @@ function facade(parent, floor) {
     box(solid, ivory, 0, .04, 3.99, 12.86, .34, .88, .058)
     for (const x of [-6.18, -.11, 6.18]) box(solid, frame, x, .62, 4.31, .055, .92, .075)
     box(solid, frame, 0, 1.08, 4.31, 12.43, .07, .08)
+    box(solid, oak, 0, 1.128, 4.31, 12.45, .03, .102, .011)
     box(shell, glass, 0, .64, 4.29, 12.36, .8, .04)
     const x = floor === 2 ? 3.91 : -4.37
     box(solid, '#d4c3aa', x, .43, 4.03, 2.84, .48, .57, .041)
@@ -464,7 +483,7 @@ export function createApartment(scene) {
       if (floor === 2) bedroom(group(solid, -7.36), group(parts, -7.36))
       else workroom(solid, parts)
     } else terrace(solid, parts)
-    Object.assign(updates, accessories(parts, door, items))
+    Object.assign(updates, accessories(solid, parts, door, items))
     windowUnit(parts, updates, ['window', 'windowPN1'][floor - 1], ['curtain', 'curtainPN1', 'curtainOffice'][floor - 1])
     if (floor > 1) windowUnit(parts, updates, floor === 2 && 'windowPN2', floor === 2 && 'curtainPN2', true)
     for (const d of items) {
