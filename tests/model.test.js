@@ -1,5 +1,6 @@
-import { Scene } from 'three'
+import { Scene, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { createApartment } from '../src/model/apartment.js'
+import { disposeTree } from '../src/model/kit.js'
 import { floors, storeyHeight } from '../src/data/floors.js'
 import { planMarkup } from '../src/model/plans.js'
 import { zones } from '../src/data/zones.js'
@@ -25,7 +26,7 @@ test('WebGL 2 thất bại · giữ sơ đồ SVG và đầy đủ hotspot có t
   assert.equal(log.mock.calls[0].arguments[1], error)
   assert.equal(ready.mock.calls[0].arguments[0], null)
   assert.equal(container.dataset.view, '2d')
-  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /id="floor">\s*<svg/)
+  assert.match(readFileSync(new URL('../demo.html', import.meta.url), 'utf8'), /id="floor">\s*<svg/)
   for (const pin of pins) {
     assert.equal(pin.onclick(), pin.dataset.pin)
     assert.match(pin.style.left, /%$/)
@@ -55,6 +56,55 @@ test('Mất rồi khôi phục WebGL · chặn mặc định, tạm dừng và d
   canvas.dispatchEvent(new Event('webglcontextrestored'))
   assert.equal(renderer.resume.mock.callCount(), 1)
   assert.equal(container.dataset.view, '3d')
+})
+
+test('Lỗi render vĩnh viễn · giải phóng GPU, giữ 2D khi có sự kiện khôi phục', async t => {
+  const { canvas, container } = fixture()
+  const renderer = { destroy: t.mock.fn(), resume: t.mock.fn() }
+  let renderError
+  t.mock.method(console, 'error', () => {})
+  globalThis.requestAnimationFrame = fn => fn()
+  t.after(() => { delete globalThis.requestAnimationFrame })
+  const unmount = await mountModel(container, initialState(), () => {}, async () => ({
+    createView(element, state, onError) { renderError = onError; return renderer },
+  }))
+  renderError(Error('GPU render failed'))
+  assert.equal(renderer.destroy.mock.callCount(), 1)
+  assert.equal(container.dataset.view, '2d')
+  canvas.dispatchEvent(new Event('webglcontextrestored'))
+  assert.equal(renderer.resume.mock.callCount(), 0)
+  unmount()
+  assert.equal(renderer.destroy.mock.callCount(), 1)
+})
+
+test('Tháo mô hình · hủy listener và chỉ giải phóng renderer một lần', async t => {
+  const { canvas, container } = fixture()
+  const renderer = { destroy: t.mock.fn(), pause: t.mock.fn() }
+  const ready = t.mock.fn()
+  const unmount = await mountModel(container, initialState(), ready, async () => ({ createView: () => renderer }))
+  unmount()
+  unmount()
+  const lost = new Event('webglcontextlost', { cancelable: true })
+  canvas.dispatchEvent(lost)
+  assert.equal(renderer.destroy.mock.callCount(), 1)
+  assert.equal(renderer.pause.mock.callCount(), 0)
+  assert.equal(ready.mock.callCount(), 1)
+  assert.equal(lost.defaultPrevented, false)
+})
+
+test('Giải phóng cảnh · geometry, material và texture dùng chung chỉ dispose một lần', t => {
+  const scene = new Scene()
+  const geometry = new BoxGeometry(), map = new Texture()
+  const material = new MeshBasicMaterial({ map })
+  const geometryDispose = t.mock.method(geometry, 'dispose')
+  const materialDispose = t.mock.method(material, 'dispose')
+  const textureDispose = t.mock.method(map, 'dispose')
+  scene.add(new Mesh(geometry, material), new Mesh(geometry, [material, material]))
+  disposeTree(scene)
+  assert.equal(geometryDispose.mock.callCount(), 1)
+  assert.equal(materialDispose.mock.callCount(), 1)
+  assert.equal(textureDispose.mock.callCount(), 1)
+  assert.equal(scene.children.length, 0)
 })
 
 test('Bốn tầng xếp chồng, 12 phòng, bốn mặt bằng SVG và đủ 48 điểm bấm', () => {

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createApartment } from './apartment.js'
 import { deviceList, active } from '../home.js'
-import { drawing, plane } from './kit.js'
+import { drawing, plane, disposeTree } from './kit.js'
 
 export function createView(container, state, onError) {
   const scene = new THREE.Scene()
@@ -108,10 +108,12 @@ export function createView(container, state, onError) {
   const target = { ...Object.fromEntries(deviceList.map(({ id }) => [id, Number(active(id, state[id]))])), night: 0 }
   const current = { ...target }
   let speed = 2
-  let paused = false
+  let paused = false, disposed = false, pinsDirty = true, initialized = false
+  const ambientDay = new THREE.Color('#fff7ee'), ambientNight = new THREE.Color('#98b5ed')
+  const sunDay = new THREE.Color('#fff5dd'), sunNight = new THREE.Color('#739aff')
   function draw(time) {
     frame = 0
-    if (!width || !height || paused || context.isContextLost()) return
+    if (!width || !height || paused || disposed || context.isContextLost()) return
     try {
       renderFrame(time)
     } catch (error) {
@@ -133,16 +135,17 @@ export function createView(container, state, onError) {
         requestDraw()
       }
       const v = current[id]
-      animate[id]?.(v * v * (3 - 2 * v), instant ? 0 : dt, speed)
+      if (!initialized || diff !== 0 || id === 'fan' && v > 0) animate[id]?.(v * v * (3 - 2 * v), instant ? 0 : dt, speed)
     }
+    initialized = true
     if (target.fan && !instant && levels[0].root.visible) requestDraw()
     const night = current.night
     ambient.intensity = (layout === 'floor' ? 1.88 : 2.14) - 1.12 * night
-    ambient.color.set('#fff7ee').lerp(new THREE.Color('#98b5ed'), night)
+    ambient.color.copy(ambientDay).lerp(ambientNight, night)
     sun.intensity = 2.12 - 1.54 * night
-    sun.color.set('#fff5dd').lerp(new THREE.Color('#739aff'), night)
+    sun.color.copy(sunDay).lerp(sunNight, night)
     renderer.render(scene, camera)
-    positionPins()
+    if (pinsDirty) { positionPins(); pinsDirty = false }
   }
   function positionPins() {
     const placed = []
@@ -176,18 +179,25 @@ export function createView(container, state, onError) {
     }
   }
   function requestDraw() {
-    if (!frame && !paused) frame = requestAnimationFrame(draw)
+    if (!frame && !paused && !disposed && width && height) frame = requestAnimationFrame(draw)
+  }
+  function stopFrame() {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    lastTime = undefined
   }
   function resize() {
     width = container.clientWidth
     height = container.clientHeight
-    if (!width || !height || paused) return
+    if (!width || !height || paused || disposed) { stopFrame(); return }
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1), 2, 3000 / Math.max(width, height)))
     renderer.setSize(width, height, false)
     frameCamera()
     requestDraw()
   }
   function frameCamera() {
+    if (!width || !height) return
+    pinsDirty = true
     // Fit the depth of the apartment as it rotates, preserving the user's zoom.
     const azimuth = controls.getAzimuthalAngle()
     const polar = controls.getPolarAngle()
@@ -201,22 +211,54 @@ export function createView(container, state, onError) {
     camera.bottom = -camera.top
     camera.updateProjectionMatrix()
   }
-  controls.addEventListener('change', () => {
+  function controlsChanged() {
     frameCamera()
     requestDraw()
-  })
-  new ResizeObserver(resize).observe(container)
+  }
+  controls.addEventListener('change', controlsChanged)
+  const observer = new ResizeObserver(resize)
+  observer.observe(container)
   resize()
+  function destroy() {
+    if (disposed) return
+    disposed = true
+    paused = true
+    stopFrame()
+    observer.disconnect()
+    controls.removeEventListener('change', controlsChanged)
+    controls.dispose()
+    disposeTree(scene)
+    sun.shadow.dispose()
+    renderer.dispose()
+  }
   return {
     focus,
-    pause() { paused = true },
-    resume() { paused = false; renderer.shadowMap.needsUpdate = true; resize() },
+    pause() {
+      if (!paused && tween) tween.elapsed = performance.now() - tween.start
+      paused = true
+      controls.enabled = false
+      stopFrame()
+    },
+    resume() {
+      if (disposed) return
+      const wasPaused = paused
+      paused = false
+      controls.enabled = !tween
+      if (wasPaused) {
+        if (tween) tween.start = performance.now() - (tween.elapsed || 0)
+        renderer.shadowMap.needsUpdate = true
+      }
+      resize()
+    },
+    destroy,
     update(devices, night, reducedMotion, levels) {
+      if (disposed) return
       for (const { id } of deviceList) target[id] = Number(active(id, devices[id]))
       target.light *= (levels?.brightness ?? 100) / 100
       speed = levels?.speed ?? 2
       target.night = Number(night)
       instant = reducedMotion
+      pinsDirty = true
       requestDraw()
     },
     camera(action) {

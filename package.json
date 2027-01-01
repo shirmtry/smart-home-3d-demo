@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "drawings": "node scripts/export-drawings.mjs",
+    "drawings:pdf": "node scripts/export-drawings-pdf.mjs",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

@@ -41,19 +41,22 @@ function beep() {
   oscillator.connect(gain).connect(audio.destination)
   oscillator.start()
   oscillator.stop(t + .4)
+  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect() }
 }
 export function showAlarm(id) {
   const dialog = $('#alarm')
   clearInterval(timer)
+  if (audio) {
+    audio.close().catch(error => console.warn('Không thể đóng âm thanh cảnh báo', error))
+    audio = null
+  }
   if (!id) {
     dialog.close()
-    audio?.close()
-    audio = null
     return
   }
   $('#alarm-title').textContent = id === 'smoke' ? 'Phát hiện khói ở bếp' : 'Rò nước dưới bồn rửa'
   dialog.oncancel = event => event.preventDefault()
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)()
     audio.resume().catch(error => console.warn('Trình duyệt chặn âm thanh', error))

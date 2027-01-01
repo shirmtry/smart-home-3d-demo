@@ -89,5 +89,15 @@
 }
 @media (max-width: 660px) {
   nav { gap: 0; }
-  nav button { flex: 1 0 auto; }
+  nav button { flex: 1 1 0; min-width: 0; font-size: clamp(8px, 2.35vw, 10px); }
+}
+
+.device-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.device-filters input { flex: 1 1 200px; width: 100%; }
+.device-filters select { flex: 1 1 120px; }
+.device-highlight { outline: 3px solid var(--teal); outline-offset: 3px; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (min-width: 921px) and (max-width: 1400px) {
+  nav { gap: 12px; }
+  nav button { flex-direction: column; gap: 4px; font-size: 12px; }
 }

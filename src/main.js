@@ -6,6 +6,8 @@ import './style.css'
 import './controls.css'
 import './responsive.css'
 import './climate.css'
+import './technical-drawings.css'
+import { setupTechnicalDrawings } from './technical-drawings.js'
 import { climateControls } from './climate-ui.js'
 import { runClimateCommands, hint } from './lib/climateCommands.js'
 import { setupPlans } from './model/plans.js'
@@ -33,10 +35,20 @@ const home = createHome()
 const controls = deviceControls(home, update)
 const updateClimate = climateControls(home)
 const plans = setupPlans($('#floor'))
-let layout = 'overview', floor = 1, requested = layout
+let layout = 'overview', floor = 1, requested = layout, currentPage = 'model'
 let storage, view, night = false, scenarioMessage, progressTimer
 try { storage = window.localStorage } catch { notify('Trình duyệt đã chặn bộ nhớ cục bộ.', 'danger') }
+let preferences = {}
+try {
+  const saved = JSON.parse(storage?.getItem('smart-home-preferences') || '{}')
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) preferences = saved
+} catch { /* Invalid preferences fall back to the system settings. */ }
+function savePreferences() {
+  preferences = { reduceMotion: $('#reduce').checked, showPins: $('#show-pins').checked }
+  try { storage?.setItem('smart-home-preferences', JSON.stringify(preferences)) } catch { /* Session controls remain available. */ }
+}
 const engine = createEngine(home, { storage, notify, onLog: addLog, onAlert: showAlarm, highlight })
+setupTechnicalDrawings($('#technical'), { onDevice(id) { navigate('devices'); controls.reveal(id) }, notify })
 const chat = $('#transcript')
 addLog(null)
 engine.history.slice().reverse().forEach(addLog)
@@ -99,7 +111,7 @@ function updateClock() {
   for (const button of all('[data-rate]')) button.setAttribute('aria-pressed', +button.dataset.rate === engine.rate)
 }
 function setRate(rate) { engine.setRate(rate); updateClock() }
-function resetTime() { engine.resetTime(); $('#day').value = engine.date.getDay(); updateClock() }
+function resetTime() { engine.resetTime(); $('#day').value = engine.date.getDay(); $('#set-hour').value = hhmm(engine.date); updateClock() }
 function setTime(hour, minute, day) {
   engine.setTime(hour, minute, day)
   $('#day').value = engine.date.getDay()
@@ -149,6 +161,7 @@ function updateSensors() {
   plans.update(home.zones)
 }
 function update() {
+  document.body.classList.toggle('reduce-motion', $('#reduce').checked)
   updateSensors()
   for (const button of all('.scene')) {
     const key = button.dataset.scene
@@ -187,9 +200,13 @@ home.subscribe(event => {
   }
 })
 function startScenario(key) {
+  if (engine.alert) return
   home.stop()
   scenarioMessage = message('Đang chạy ' + scenes[key].name)
-  engine.manual('scene-' + key)
+  if (!engine.manual('scene-' + key)) {
+    scenarioMessage.textContent = 'Chưa thể chạy kịch bản “' + scenes[key].name + '”.'
+    scenarioMessage = null
+  }
 }
 function message(text, user = false, voice = false) {
   $('#suggestions').hidden = true
@@ -269,18 +286,31 @@ $('#top-mic').onclick = $('#mic').onclick = setupVoice({
     $('#voice-status').textContent = text || 'Nhấn để nói'
   },
 })
-for (const link of all('[data-page]')) link.onclick = () => {
+function syncViewActivity() {
+  if (!view) return
+  if (currentPage === 'model' && layout !== 'plan' && !document.hidden) view.resume()
+  else view.pause()
+}
+function navigate(page) {
+  if (!Array.from(all('nav [data-page]')).some(tab => tab.dataset.page === page)) return
   controls.close()
+  if (page !== 'model' && document.body.classList.contains('expanded')) $('#expand').click()
+  currentPage = page
   for (const tab of all('nav button')) {
-    const current = tab.dataset.page === link.dataset.page
+    const current = tab.dataset.page === page
     $('#' + tab.dataset.page).hidden = !current
     if (current) tab.setAttribute('aria-current', 'page')
     else tab.removeAttribute('aria-current')
   }
-  $('.scenarios').hidden = link.dataset.page !== 'model'
-  if (link.dataset.page === 'settings') $('#day').value = engine.date.getDay()
+  $('.scenarios').hidden = page !== 'model'
+  if (page === 'settings') $('#day').value = engine.date.getDay()
+  syncViewActivity()
+  if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page)
   window.scrollTo(0, 0)
 }
+for (const link of all('[data-page]')) link.onclick = () => navigate(link.dataset.page)
+window.addEventListener('hashchange', () => navigate(location.hash.slice(1) || 'model'))
+document.addEventListener('visibilitychange', syncViewActivity)
 for (const button of all('[data-mode]')) button.onclick = () => changeWeather(button.dataset.mode === 'night' ? 'night' : 'sun')
 for (const button of all('[data-camera]')) button.onclick = () => view?.camera(button.dataset.camera)
 $('#expand').onclick = () => {
@@ -299,12 +329,15 @@ for (const button of all('[data-close]')) button.onclick = () => button.closest(
 $('#show-pins').onchange = event => {
   controls.close()
   $('#pins').hidden = !event.target.checked
+  savePreferences()
   update()
 }
-$('#reduce').onchange = update
+$('#reduce').onchange = () => { savePreferences(); update() }
 function refresh() {
   $('#weather').value = engine.sky
-  $('#reduce').checked = matchMedia('(prefers-reduced-motion: reduce)').matches
+  $('#reduce').checked = typeof preferences.reduceMotion === 'boolean' ? preferences.reduceMotion : matchMedia('(prefers-reduced-motion: reduce)').matches
+  $('#show-pins').checked = typeof preferences.showPins === 'boolean' ? preferences.showPins : true
+  $('#pins').hidden = !$('#show-pins').checked || !$('#loading').hidden
   $('#day').value = engine.date.getDay()
   locate(engine.distance)
   renderRules()
@@ -315,6 +348,8 @@ $('#reset-home').onclick = () => $('#reset-dialog').showModal()
 $('#confirm-reset').onclick = () => {
   $('#reset-dialog').close()
   night = false
+  preferences = {}
+  try { storage?.removeItem('smart-home-preferences') } catch { /* Use defaults for this session. */ }
   $('#show-pins').checked = true
   $('#pins').hidden = !$('#loading').hidden
   $('#set-hour').value = '07:00'
@@ -329,6 +364,7 @@ $('#confirm-reset').onclick = () => {
   notify('Đã đặt lại ngôi nhà')
 }
 refresh()
+if (location.hash) navigate(location.hash.slice(1))
 engine.tick()
 setInterval(() => { engine.tick(); updateClock() }, 1000)
 function selectLayout(mode, level = floor) {
@@ -360,10 +396,10 @@ function selectLayout(mode, level = floor) {
       pin.style.top = y + '%'
     }
   } else {
-    view.resume()
     view.focus(layout, floor)
   }
   update()
+  syncViewActivity()
 }
 for (const button of all('button[data-layout]')) button.onclick = () => selectLayout(button.dataset.layout)
 for (const button of all('[data-floor]')) button.onclick = () => {
@@ -371,9 +407,11 @@ for (const button of all('[data-floor]')) button.onclick = () => {
   if (next) selectLayout(layout === 'plan' ? 'plan' : 'floor', next)
   else selectLayout('overview')
 }
+let disposeModel
 mountModel($('#viewport'), home.state, renderer => {
   view = renderer
   $('#loading').hidden = true
   $('#pins').hidden = !$('#show-pins').checked
   selectLayout(requested)
-})
+}).then(dispose => { disposeModel = dispose })
+window.addEventListener('pagehide', event => { if (!event.persisted) disposeModel?.() })

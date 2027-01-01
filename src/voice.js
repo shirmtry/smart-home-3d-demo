@@ -1,34 +1,54 @@
 export function setupVoice({ status, result, error }) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-  let active
+  let active = null
+  function finish(session) {
+    if (session.ended) return
+    session.ended = true
+    if (active === session) {
+      active = null
+      status(false)
+    }
+  }
   return function toggle() {
     if (active) {
-      active.stop()
+      const session = active
+      session.handled = true
+      finish(session)
+      try {
+        if (session.recognition.abort) session.recognition.abort()
+        else session.recognition.stop()
+      } catch { /* Cancellation has already cleared the microphone state. */ }
       return
     }
     if (!window.isSecureContext) return error('Hãy mở bằng HTTPS hoặc localhost để dùng micro.')
     if (!Recognition) return error('Trình duyệt này chưa hỗ trợ nhận dạng giọng nói. Hãy thử Chrome hoặc nhập lệnh bên dưới.')
+    let session
     try {
       const recognition = new Recognition()
       recognition.lang = 'vi-VN'
       recognition.continuous = false
       recognition.interimResults = true
-      let handled = false
-      recognition.onstart = () => status(true, 'Đang nghe…')
+      session = { recognition, handled: false, ended: false }
+      recognition.onstart = () => {
+        if (!session.ended && active === session) status(true, 'Đang nghe…')
+      }
       recognition.onresult = (event) => {
-        if (handled) return
+        if (session.handled || session.ended || active !== session) return
         const part = event.results[event.resultIndex]
         const text = part[0].transcript.trim()
         if (part.isFinal && text) {
-          handled = true
+          session.handled = true
           status(true, 'Đang xử lý…')
-          result(text)
-          recognition.stop()
+          try { result(text) } finally {
+            finish(session)
+            try { recognition.stop() } catch { /* The session may have ended already. */ }
+          }
         } else status(true, text || 'Đang nghe…')
       }
       recognition.onerror = (event) => {
-        if (handled) return
-        handled = true
+        if (session.handled || session.ended || active !== session) return
+        session.handled = true
+        finish(session)
         const messages = {
           'not-allowed': 'Hãy cho phép truy cập micro trong cài đặt trang rồi thử lại.',
           'service-not-allowed': 'Trình duyệt đang chặn dịch vụ nhận dạng giọng nói.',
@@ -40,16 +60,16 @@ export function setupVoice({ status, result, error }) {
         if (event.error !== 'aborted') error(messages[event.error] || 'Không thể nhận dạng giọng nói. Hãy thử lại.')
       }
       recognition.onend = () => {
-        active = null
-        status(false)
-        if (!handled) error('Chưa nghe được lệnh. Bạn thử nói lại nhé.')
+        if (session.ended) return
+        finish(session)
+        if (!session.handled) error('Chưa nghe được lệnh. Bạn thử nói lại nhé.')
       }
-      recognition.start()
-      active = recognition
+      active = session
       status(true, 'Đang kết nối…')
+      recognition.start()
     } catch {
-      active = null
-      status(false)
+      if (session) finish(session)
+      else status(false)
       error('Không khởi động được micro. Bạn có thể nhập lệnh bên dưới.')
     }
   }

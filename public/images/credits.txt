@@ -1,0 +1,26 @@
+Image sources
+Downloaded: 2027-01-01
+
+hero-living.jpg
+Source: Unsplash image CDN
+Original source identifier: photo-1600210492486-724fe5c67fb0
+URL: https://images.unsplash.com/photo-1600210492486-724fe5c67fb0
+Local crop: 1600 x 1100; JPEG; quality 84
+Photographer: not verified; no attribution has been invented.
+
+bedroom.jpg
+Source: Unsplash image CDN
+Original source identifier: photo-1616594039964-ae9021a400a0
+URL: https://images.unsplash.com/photo-1616594039964-ae9021a400a0
+Local crop: 1200 x 1000; JPEG; quality 82
+Photographer: not verified; no attribution has been invented.
+
+architecture.jpg
+Source: Unsplash image CDN
+Original source identifier: photo-1600585154340-be6161a56a0c
+URL: https://images.unsplash.com/photo-1600585154340-be6161a56a0c
+Local crop: 1200 x 1000; JPEG; quality 82
+Photographer: not verified; no attribution has been invented.
+
+License reference: https://unsplash.com/license
+Images are illustrative residential interiors and architecture. They are not claimed to depict a Vietnamese property, a customer installation, or an endorsement.

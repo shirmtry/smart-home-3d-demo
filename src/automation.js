@@ -19,7 +19,7 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
       warned = true
     }
   }
-  let rules = read(ruleKey, data => Array.isArray(data) && data.every(validRule), seedRules())
+  let rules = read(ruleKey, data => Array.isArray(data) && data.every(validRule) && new Set(data.map(rule => rule.id)).size === data.length, seedRules())
   let enabled = read(switchKey, data => typeof data === 'boolean', true)
   let history = read(logKey, data => Array.isArray(data) && data.every(row => row && typeof row.text === 'string'), []).slice(0, 200)
   let real = now(), time = real, elapsed = 0, rate = 1, lastMinute = null
@@ -66,6 +66,8 @@ export function createEngine(home, { storage, now = Date.now, notify = () => {},
   function act(rule, index = 0, due = elapsed, builtIn = false) {
     for (let i = index; i < rule.actions.length; i++) {
       const a = rule.actions[i]
+      // An alarm can start during any action through a nested device rule.
+      if (alert && !['notify', 'shutdown'].includes(a.type)) continue
       switch (a.type) {
         case 'setZoneTarget': home.setZoneTarget(a.zoneId, a.value, 'automation'); break
         case 'setZoneMode': home.setZoneMode(a.zoneId, a.value, 'automation'); break

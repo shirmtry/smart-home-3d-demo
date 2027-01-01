@@ -250,3 +250,45 @@ test('Lưu thay đổi và 200 dòng mới nhất, tôn trọng danh sách rỗn
   assert.equal(after.rules.length, 8)
   assert.ok(after.enabled)
 })
+
+test('Cảnh báo chặn các bước bật điện, kịch bản và tác vụ đợi còn lại của quy tắc', () => {
+  const { home, engine, advance, toasts } = fixture()
+  engine.addRule({ ...custom({ type: 'sensor', id: 'leak', op: '==', value: 'leak' },
+    { type: 'alarm' }, set('light', true), { type: 'setZoneMode', zoneId: 'phong-khach', value: 'cool' },
+    { type: 'setZoneTarget', zoneId: 'phong-ngu-1', value: 20 }, { type: 'scene', key: 'home' },
+    { type: 'delay', seconds: 1 }, set('fan', true), { type: 'notify', text: 'Đã phát cảnh báo' }), id: 'alarm-chain' })
+  home.simulate('leak', 'leak')
+  assert.equal(engine.alert, 'leak')
+  assert.equal(home.sequence, null)
+  assert.ok(electrical.every(d => !active(d.id, home.state[d.id])))
+  assert.ok(toasts.some(([text]) => text === 'Đã phát cảnh báo'))
+  engine.acknowledge()
+  advance(2)
+  assert.ok(electrical.every(d => !active(d.id, home.state[d.id])), 'Không giữ tác vụ bật điện sau khi xác nhận')
+})
+
+test('Cảnh báo phát sinh lồng trong một hành động chặn phần còn lại của quy tắc ngoài', () => {
+  const { home, engine, advance } = fixture()
+  const unsubscribe = home.subscribe(event => {
+    if (event.type === 'device' && event.id === 'light' && event.value) home.simulate('leak', 'leak')
+  })
+  engine.addRule(custom({ type: 'manual' }, set('light', true), set('fan', true), { type: 'delay', seconds: 1 }, set('plug', true)))
+  assert.equal(engine.manual('test'), true)
+  assert.equal(engine.alert, 'leak')
+  assert.ok(electrical.every(d => !active(d.id, home.state[d.id])))
+  unsubscribe()
+  engine.acknowledge()
+  advance(2)
+  assert.equal(home.state.plug, false)
+})
+
+test('Quy tắc lưu hỏng hoặc trùng ID khôi phục mẫu thay vì gây lỗi khởi động', () => {
+  const good = custom({ type: 'manual' }, set('fan', true))
+  for (const saved of [[{ ...good, conditions: [null] }], [good, { ...good }], [{ ...good, trigger: { type: 'time', at: '07:00', forSeconds: 5 } }]]) {
+    const storage = memory()
+    storage.setItem('smart-home-automations', JSON.stringify(saved))
+    const { engine } = fixture(storage)
+    assert.deepEqual(engine.rules, seedRules())
+    assert.equal(engine.addRule({ ...good, actions: [null] }), false)
+  }
+})

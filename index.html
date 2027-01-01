@@ -1,215 +1,63 @@
 <!doctype html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f6f6" />
-    <meta name="description" content="Khám phá nhà 4 tầng với 7 vùng nhiệt độ và điều khiển ngôi nhà bằng giọng nói, tin nhắn hoặc kịch bản." />
-    <link rel="icon" href="/logo.svg" />
-    <title>Nhà Mình • Nhà thông minh 3D</title>
-  </head>
-  <body id="app">
-    <header>
-      <div class="bar">
-        <button class="brand" data-page="model" aria-label="Nhà Mình – Tổng quan"><img src="/logo.svg" alt="" width="41" height="41"/>Nhà Mình</button>
-        <nav aria-label="Điều hướng chính">
-          <button data-page="model" aria-current="page"><i data-icon="box"></i>3D</button>
-          <button data-page="climate"><i data-icon="temp"></i>Nhiệt độ</button>
-          <button data-page="devices"><i data-icon="devices"></i>Thiết bị</button>
-          <button data-page="automation"><i data-icon="automation"></i>Automation</button>
-          <button data-page="history"><i data-icon="history"></i>Lịch sử</button>
-          <button data-page="settings"><i data-icon="settings"></i>Cài đặt</button>
-        </nav>
-        <div class="tools">
-          <div class="clock-control">
-            <button data-page="settings" id="clock" title="Cài đặt đồng hồ"></button>
-            <button id="speed" title="Tua nhanh" aria-label="Tua nhanh"><i data-icon="fast"></i><span>1×</span></button>
-            <button id="real-time" title="Đặt lại giờ" aria-label="Đặt lại giờ"><i data-icon="reset"></i></button>
-          </div>
-          <button id="top-mic" aria-pressed="false" aria-label="Nhấn để nói"><i data-icon="mic"></i><span>Sẵn sàng</span></button>
-          <button id="reset-home" class="reset" title="Đặt lại toàn bộ" aria-label="Đặt lại toàn bộ"><i data-icon="reset"></i><span>Đặt lại toàn bộ</span></button>
-        </div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f7f2" />
+  <meta name="description" content="Nhà Mình — Nhà thông minh bắt đầu từ cách bạn sống. Trải nghiệm điều khiển 3D, khám phá mặt bằng 4 tầng và chọn cấu hình phù hợp cho gia đình." />
+  <meta property="og:title" content="Nhà Mình — Một ngôi nhà. Hiểu nhịp sống bạn." />
+  <meta property="og:description" content="Xem trước không gian, thử các kịch bản và chọn giải pháp nhà thông minh theo nhu cầu của gia đình." />
+  <meta property="og:type" content="website" /><meta property="og:image" content="/images/hero-living.jpg" />
+  <link rel="icon" href="/logo.svg" /><link rel="preload" as="image" href="/images/hero-living.jpg" fetchpriority="high" />
+  <title>Nhà Mình — Một ngôi nhà. Hiểu nhịp sống bạn.</title>
+</head>
+<body>
+  <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
+  <header class="site-header"><div class="site-bar wrap">
+    <a class="brand" href="/" aria-label="Nhà Mình – Trang chủ"><img src="/logo.svg" alt="" width="36" height="36" /><span>nhà mình<span class="brand-dot">.</span></span></a>
+    <nav class="site-nav" id="site-nav" aria-label="Điều hướng chính"><a href="#giai-phap">Giải pháp</a><a href="#trai-nghiem">Trải nghiệm</a><a href="#khong-gian">Không gian mẫu</a><a href="#goi-giai-phap">Cấu hình</a></nav>
+    <div class="header-actions"><a class="button small" href="#tu-van">Thiết kế nhà của bạn <span data-symbol="arrow"></span></a><button class="menu-toggle" aria-controls="site-nav" aria-expanded="false" aria-label="Mở menu"><span data-symbol="menu"></span></button></div>
+  </div></header>
+  <main id="noi-dung">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy"><p class="eyebrow"><span class="green-dot"></span> NHÀ THÔNG MINH, SỐNG TỰ NHIÊN</p><h1 id="hero-title">Một ngôi nhà.<br />Hiểu nhịp<br />sống <em>bạn.</em></h1><p class="hero-description">Ánh sáng vừa đủ. Nhiệt độ vừa ý. Mọi thứ sẵn sàng khi bạn về — để nhà luôn là nơi dễ chịu nhất.</p>
+        <div class="hero-actions"><a class="button" href="/demo.html">Khám phá nhà mẫu 3D <span data-symbol="arrow"></span></a><a class="text-link" href="#khong-gian">Xem cách bố trí <span data-symbol="chevron"></span></a></div>
+        <div class="hero-note"><span data-symbol="check"></span> Trải nghiệm ngay trên trình duyệt. Không cần đăng ký.</div>
+        <div class="hero-bottom"><span class="hero-number">01 / 03</span><span>Thiết kế xoay quanh<br /><strong>cuộc sống của gia đình.</strong></span><a href="#giai-phap" aria-label="Khám phá giải pháp bên dưới"><span data-symbol="down"></span></a></div>
       </div>
-    </header>
-    <main>
-      <section class="workspace" aria-label="Điều khiển nhà">
-        <div class="dashboard" id="model">
-          <div class="summary">
-            <div>
-              <h1>Nhà 4 tầng</h1>
-              <div class="stats">
-                <span title="Nhiệt độ trung bình 7 vùng"><i data-icon="temp"></i><b id="temp-stat"></b></span>
-                <span title="Độ ẩm phòng ngủ 1"><i data-icon="drop"></i><b id="humidity-stat"></b></span>
-                <span><i data-icon="power"></i><span id="active-count"></span></span>
-              </div>
-            </div>
-            <div class="display-options">
-              <div class="mode">
-                <button data-mode="day" title="Ban ngày" aria-label="Ban ngày" aria-pressed="true"><i data-icon="sun"></i></button>
-                <button data-mode="night" title="Ban đêm" aria-label="Ban đêm" aria-pressed="false"><i data-icon="moon"></i></button>
-              </div>
-              <button class="square" id="expand" title="Phóng to mô hình" aria-label="Phóng to mô hình"><i data-icon="expand"></i></button>
-            </div>
-          </div>
-          <div class="model-bar">
-            <div class="segments" role="group" aria-label="Góc nhìn">
-              <button data-layout="overview" aria-pressed="true">Toàn cảnh</button>
-              <button data-layout="floor">Theo tầng</button>
-              <button data-layout="plan">Mặt bằng</button>
-              <button data-layout="cutaway">Cutaway</button>
-            </div>
-            <div class="segments" role="group" aria-label="Chọn tầng">
-              <button data-floor="0" aria-pressed="true">Tất cả</button>
-              <button data-floor="1">T1</button><button data-floor="2">T2</button>
-              <button data-floor="3">T3</button><button data-floor="4">T4</button>
-            </div>
-          </div>
-          <div id="viewport">
-            <canvas aria-label="Nhà 4 tầng 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
-            <div id="floor">
-              <svg viewBox="0 0 1000 600" role="img" aria-label="Mặt bằng" xmlns="http://www.w3.org/2000/svg"></svg>
-              <div id="pins" hidden></div>
-            </div>
-            <p id="loading">Đang dựng nhà…</p>
-          </div>
-          <div class="view-footer">
-            <span id="plan-note" hidden>Sơ đồ 2D · Chọn biểu tượng để điều khiển</span>
-            <div class="gesture"><i data-icon="move"></i>Kéo để xoay</div>
-            <div id="layers" aria-label="Lớp thiết bị">
-              <button data-layer="all" aria-pressed="true">Tất cả</button>
-              <button data-layer="controls" aria-pressed="false">Điều khiển</button>
-              <button data-layer="sensors" aria-pressed="false">Cảm biến</button>
-            </div>
-            <div class="camera">
-              <button data-camera="out" aria-label="Thu nhỏ" title="Thu nhỏ"><i data-icon="minus"></i></button>
-              <button data-camera="in" aria-label="Phóng to" title="Phóng to"><i data-icon="plus"></i></button>
-              <span></span>
-              <button data-camera="top" aria-label="Nhìn từ trên" title="Nhìn từ trên"><i data-icon="top"></i></button>
-              <button data-camera="rotate" aria-label="Xoay 45 độ" title="Xoay 45°"><i data-icon="rotate"></i></button>
-              <button data-camera="reset" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"><i data-icon="box"></i></button>
-            </div>
-          </div>
-          <section id="panel" aria-label="Thông tin thiết bị" hidden>
-            <button id="close-panel" aria-label="Đóng thông tin"><i data-icon="close"></i></button>
-            <div id="panel-description"></div>
-            <div class="panel-bottom"><span id="panel-state"></span><button id="toggle-device" role="switch"></button></div>
-            <div id="panel-options"></div>
-          </section>
-        </div>
-        <section class="sheet" id="climate" hidden>
-          <div class="heading"><h1>Nhiệt độ</h1><span class="chip" id="climate-stat"></span></div>
-          <p class="hint">Kéo thanh trượt để đặt từ 16 đến 32°C. Điều hòa sẽ bật và chọn làm mát hoặc sưởi.</p>
-          <div id="zone-list"></div>
-        </section>
-        <section id="devices" class="sheet" hidden>
-          <div class="heading"><h1>Thiết bị</h1><span class="chip" id="device-count"></span></div>
-          <p class="hint">Chọn công tắc để điều khiển. Dùng nút Giả lập hoặc nhập số để thử cảm biến.</p>
-          <div id="device-list"></div>
-        </section>
-        <section id="automation" class="sheet" hidden>
-          <div class="heading"><h1>Automation</h1><button id="add-rule" class="primary"><i data-icon="plus"></i>Thêm rule mới</button></div>
-          <div class="block switch-row">
-            <div><h2 id="rule-count"></h2><p class="hint">Cảnh báo an ninh luôn hoạt động.</p></div>
-            <button id="all-rules" role="switch" aria-label="Bật/tắt tất cả automation"><span></span><span class="switch"></span></button>
-          </div>
-          <div id="rules"></div>
-        </section>
-        <section id="settings" class="sheet" hidden>
-          <h1>Cài đặt</h1>
-          <div class="block">
-            <h2><i data-icon="clock"></i>Đồng hồ mô phỏng</h2>
-            <div class="inline"><output id="sim-time"></output><button class="subtle" id="clock-reset">Đặt lại giờ</button></div>
-            <form class="inline" id="seek">
-              <select id="day" aria-label="Ngày trong tuần"></select>
-              <input id="set-hour" type="time" required aria-label="Giờ mô phỏng" value="07:00" />
-              <button class="primary" type="submit">Đặt giờ</button>
-            </form>
-            <div class="inline">Tua nhanh <button data-rate="1">1×</button><button data-rate="10">10×</button><button data-rate="60">60×</button></div>
-          </div>
-          <div class="block">
-            <h2><i data-icon="location"></i>Vị trí giả lập</h2>
-            <div class="inline"><label for="distance">Khoảng cách tới nhà</label><output id="distance-text"></output></div>
-            <input id="distance" type="range" min="0" max="2000" value="0" />
-            <div class="zones"><span>0 m</span><span>2.000 m</span></div>
-            <div class="inline"><strong id="zone" class="chip"></strong><button class="subtle" data-distance="0">Về nhà</button><button class="subtle" data-distance="1000">Rời nhà</button></div>
-          </div>
-          <div class="block">
-            <h2><i data-icon="weather"></i>Môi trường</h2>
-            <div class="inline"><label for="weather">Thời tiết</label><select id="weather"></select><output id="lux-stat"></output></div>
-            <p class="hint">Thời tiết thay đổi độ sáng, nhiệt độ môi trường và cảm biến trên sân thượng. Chỉnh từng cảm biến trong Thiết bị.</p>
-          </div>
-          <div class="block">
-            <h2><i data-icon="sliders"></i>Hiển thị</h2>
-            <label class="inline"><input type="checkbox" id="show-pins" checked /> Hiện điểm điều khiển</label>
-            <label class="inline"><input type="checkbox" id="reduce" /> Giảm chuyển động</label>
-          </div>
-        </section>
-        <section id="history" class="sheet" hidden>
-          <div class="heading"><h1>Lịch sử hoạt động</h1><button class="subtle" id="clear-history">Xóa lịch sử</button></div>
-          <p id="empty">Chưa có hoạt động.</p><ol id="log"></ol>
-        </section>
-        <section class="scenarios">
-          <div class="heading"><h2>Kịch bản nhanh</h2><output id="progress"></output></div>
-          <div id="scenario-list"></div>
-        </section>
-      </section>
-      <aside aria-label="Trợ lý nhà thông minh">
-        <div class="chat-header">
-          <span class="assistant-icon"><i data-icon="sparkles"></i></span>
-          <h2>Trợ lý ảo</h2>
-          <button id="clear-chat" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><i data-icon="newChat"></i></button>
-        </div>
-        <div class="conversation">
-          <div class="greeting bubble">Bạn muốn điều chỉnh nhiệt độ phòng nào? Mình có thể đặt nhiều phòng cùng lúc.</div>
-          <div id="suggestions">
-            <p>Thử nói hoặc nhập</p>
-            <button><i data-icon="bulb"></i>Bật đèn và mở rèm<i data-icon="arrow"></i></button>
-            <button><i data-icon="temp"></i>Phòng khách 25, PN1 30 độ<i data-icon="arrow"></i></button>
-            <button><i data-icon="sun"></i>Phòng nào nóng nhất?<i data-icon="arrow"></i></button>
-          </div>
-          <div id="transcript" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div>
-        </div>
-        <div class="voice">
-          <div class="voice-row">
-            <div class="wave" aria-hidden="true"></div>
-            <button id="mic" aria-label="Nhấn để nói" aria-pressed="false"><i data-icon="mic"></i></button>
-            <div class="wave" aria-hidden="true"></div>
-          </div>
-          <span id="voice-status" role="status">Nhấn để nói</span>
-        </div>
-        <form id="chat">
-          <input name="text" aria-label="Nhập lệnh" placeholder="Nhập lệnh…" autocomplete="off" maxlength="180" />
-          <button aria-label="Gửi lệnh" type="submit"><i data-icon="send"></i></button>
-        </form>
-      </aside>
-    </main>
-    <dialog id="builder" aria-labelledby="builder-title">
-      <form id="rule-form">
-        <div class="heading"><h2 id="builder-title">Thêm rule mới</h2><button type="button" data-close aria-label="Đóng"><i data-icon="close"></i></button></div>
-        <label>Tên quy tắc<input id="rule-name" required maxlength="80" placeholder="VD. Làm mát khi trời nóng" /></label>
-        <fieldset><legend>1 · Khi</legend><div id="trigger-fields"></div></fieldset>
-        <fieldset><legend>2 · Nếu</legend>
-          <select id="logic" aria-label="Kết hợp điều kiện"><option value="AND">Tất cả điều kiện (AND)</option><option value="OR">Một trong các điều kiện (OR)</option></select>
-          <div id="condition-fields"></div><button type="button" id="add-condition" class="subtle">+ Điều kiện</button>
-        </fieldset>
-        <fieldset><legend>3 · Thực hiện theo thứ tự</legend><div id="action-fields"></div><button type="button" id="add-action" class="subtle">+ Hành động</button></fieldset>
-        <label>Chờ trước khi chạy lại (giây)<input type="number" min="0" max="86400" id="cooldown" value="5" required /></label>
-        <p id="form-error" role="alert"></p>
-        <div class="inline"><button type="button" data-close class="subtle">Hủy</button><button class="primary" id="save-rule" type="submit">Lưu quy tắc</button></div>
-      </form>
-    </dialog>
-    <dialog id="reset-dialog" aria-labelledby="reset-title">
-      <h2 id="reset-title">Đặt lại toàn bộ?</h2>
-      <p>Xóa lịch sử, hội thoại và quy tắc tự tạo. Khôi phục 8 quy tắc mẫu, thiết bị và giờ thực.</p>
-      <div class="inline"><button class="subtle" data-close>Hủy</button><button class="primary" id="confirm-reset">Đặt lại toàn bộ</button></div>
-    </dialog>
-    <div id="toasts" role="status" aria-live="polite"></div>
-    <dialog id="alarm" aria-labelledby="alarm-title" role="alertdialog">
-      <i data-icon="alert"></i><strong>CẢNH BÁO MÔ PHỎNG</strong>
-      <h1 id="alarm-title"></h1>
-      <p>Đã tắt thiết bị điện và mở cửa sổ.</p>
-      <button id="acknowledge">Xác nhận đã xử lý</button>
-    </dialog>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+      <div class="hero-visual" data-hero-scene="home"><img class="hero-image" src="/images/hero-living.jpg" alt="Phòng khách với sofa sáng màu, nội thất gỗ và ánh sáng tự nhiên" width="1600" height="1100" fetchpriority="high" /><div class="hero-shade"></div><div class="visual-label"><span class="white-dot"></span> Không gian sống, theo cách của bạn</div>
+        <div class="room-control"><div class="room-control-top"><span class="control-icon" data-symbol="temp"></span><span>Phòng khách<small>Thử điều chỉnh nhiệt độ</small></span><span class="control-status">Xem trước</span></div><div class="temperature-control"><button type="button" data-temp-step="-1" aria-label="Giảm một độ">−</button><output id="hero-temperature" aria-live="polite">25<span>°C</span></output><button type="button" data-temp-step="1" aria-label="Tăng một độ">+</button></div><label class="light-control"><span><span data-symbol="bulb"></span> Ánh sáng dịu</span><input type="checkbox" id="hero-light" checked aria-label="Bật ánh sáng dịu trong hình xem trước" /><span class="toggle-track" aria-hidden="true"></span></label></div>
+        <div class="scene-selector" role="group" aria-label="Chọn kịch bản xem trước"><button type="button" data-hero-preset="home" aria-pressed="true"><span data-symbol="home"></span>Về nhà</button><button type="button" data-hero-preset="relax" aria-pressed="false"><span data-symbol="sun"></span>Thư giãn</button><button type="button" data-hero-preset="sleep" aria-pressed="false"><span data-symbol="moon"></span>Đi ngủ</button></div><p class="scene-caption" id="hero-scene-caption" aria-live="polite">Chào bạn về nhà. Mọi thứ đã sẵn sàng.</p><span class="image-credit-note">Ảnh minh họa không gian sống</span>
+      </div>
+    </section>
+    <div class="proof-strip wrap"><p>Không chỉ xem.<br /><strong>Bạn có thể tự mình trải nghiệm.</strong></p><div><strong>04</strong><span>tầng nhà mẫu</span></div><div><strong>48</strong><span>thiết bị mô phỏng</span></div><div><strong>07</strong><span>vùng nhiệt độ</span></div><a href="/demo.html">Vào nhà mẫu <span data-symbol="arrow"></span></a></div>
+
+    <section class="benefits wrap section-space" id="giai-phap" aria-labelledby="benefits-title">
+      <div class="section-heading"><div><p class="eyebrow">NHỮNG ĐIỀU NHỎ, KHÁC BIỆT LỚN</p><h2 id="benefits-title">Bớt thao tác.<br /><span>Thêm thời gian cho nhau.</span></h2></div><p>Công nghệ nên làm cuộc sống đơn giản hơn. Bắt đầu từ những việc bạn vẫn làm mỗi ngày.</p></div>
+      <div class="benefit-grid">
+        <article class="benefit-card climate-benefit"><div class="benefit-art"><img src="/images/bedroom.jpg" alt="Phòng ngủ với giường ngủ rộng và ánh sáng tự nhiên" width="1200" height="1000" loading="lazy" /><div class="mini-temperature"><span data-symbol="temp"></span><span>Phòng ngủ<strong>26°</strong></span><span class="mini-status">Vừa dễ chịu</span></div></div><div class="benefit-content"><span class="feature-number">01 / TIỆN NGHI</span><h3>Nhà biết bạn thích gì.</h3><p>Mỗi phòng một nhiệt độ. Một chạm để ánh sáng, rèm và điều hòa cùng về trạng thái bạn muốn.</p><a class="inline-link" href="/demo.html#climate">Thử điều chỉnh từng phòng <span data-symbol="arrow"></span></a></div></article>
+        <article class="benefit-card security-benefit"><div class="benefit-art security-art"><span class="security-ring ring-one"></span><span class="security-ring ring-two"></span><span class="security-ring ring-three"></span><div class="shield-center"><span data-symbol="shield"></span></div><div class="security-notice"><span class="notice-check" data-symbol="check"></span><span>Cửa chính đã đóng<small>Thêm yên tâm khi ra ngoài</small></span><span class="notice-dot"></span></div><span class="art-caption">Minh họa kịch bản an ninh</span></div><div class="benefit-content"><span class="feature-number">02 / AN TÂM</span><h3>Rời nhà, nhẹ tâm trí.</h3><p>Kiểm tra cửa, cảm biến và trạng thái thiết bị trong cùng một màn hình. Thử phản hồi khi có tình huống bất thường.</p><a class="inline-link" href="/demo.html#devices">Khám phá thiết bị <span data-symbol="arrow"></span></a></div></article>
+        <article class="benefit-card energy-benefit"><div class="benefit-art energy-art"><div class="energy-icon"><span data-symbol="leaf"></span></div><p>Chỉ bật khi cần.<br /><strong>Tự tắt khi đi.</strong></p><div class="energy-devices"><span><i data-symbol="bulb"></i>Đèn<span class="off-pill">Tắt</span></span><span><i data-symbol="temp"></i>Điều hòa<span class="off-pill">Tắt</span></span><span><i data-symbol="plug"></i>Ổ cắm<span class="off-pill">Tắt</span></span></div></div><div class="benefit-content"><span class="feature-number">03 / CHỦ ĐỘNG</span><h3>Dùng điện có chủ đích.</h3><p>Hẹn giờ, kết hợp cảm biến và tự động tắt thiết bị theo ngữ cảnh. Bạn luôn xem được điều gì đang diễn ra.</p><a class="inline-link" href="/demo.html#automation">Tự tạo một quy tắc <span data-symbol="arrow"></span></a></div></article>
+      </div>
+    </section>
+
+    <section class="experience-section section-space" id="trai-nghiem" aria-labelledby="experience-title"><div class="experience-inner wrap"><div class="experience-copy"><p class="eyebrow">MỘT CHẠM. ĐÚNG NHỊP SỐNG.</p><h2 id="experience-title">Cảm giác ở nhà,<br /><em>không cần nhiều<br />thao tác.</em></h2><p>Chọn một khoảnh khắc trong ngày.<br />Xem ngôi nhà chuẩn bị cho bạn như thế nào.</p><div class="routine-tabs" role="tablist" aria-label="Khoảnh khắc trong ngày"><button role="tab" id="routine-home" aria-controls="routine-panel" aria-selected="true" data-routine="home"><span data-symbol="home"></span>Về nhà</button><button role="tab" id="routine-sleep" aria-controls="routine-panel" aria-selected="false" tabindex="-1" data-routine="sleep"><span data-symbol="moon"></span>Đi ngủ</button><button role="tab" id="routine-away" aria-controls="routine-panel" aria-selected="false" tabindex="-1" data-routine="away"><span data-symbol="away"></span>Ra ngoài</button></div><a class="button light" href="/demo.html">Tự trải nghiệm nhà 3D <span data-symbol="arrow"></span></a></div><div class="routine-showcase" id="routine-panel" role="tabpanel" aria-labelledby="routine-home"><img src="/images/hero-living.jpg" alt="Không gian phòng khách với nội thất gỗ và cây xanh" width="1600" height="1100" loading="lazy" /><div class="routine-overlay"></div><div class="routine-card"><div class="routine-card-heading"><span class="routine-icon" data-symbol="home"></span><span><small>KỊCH BẢN XEM TRƯỚC</small><strong id="routine-title">Chào bạn về nhà.</strong></span><span class="routine-time" id="routine-time">18:30</span></div><ul id="routine-actions"></ul><p class="routine-footnote">Thử toàn bộ chuỗi hành động trong nhà mẫu 3D.</p></div></div></div></section>
+
+    <section class="space-section wrap section-space" id="khong-gian" aria-labelledby="space-title"><div class="section-heading"><div><p class="eyebrow">TỪ KHÔNG GIAN ĐẾN GIẢI PHÁP</p><h2 id="space-title">Nhìn rõ ngôi nhà,<br /><span>trước khi bắt đầu.</span></h2></div><p>Cách bố trí phòng, lối đi, cầu thang và thiết bị cần cùng phục vụ một điều: sống thuận tiện mỗi ngày.</p></div><div class="space-layout"><div class="plan-board"><div class="plan-topbar"><span><span class="green-dot"></span> PHƯƠNG ÁN NHÀ 4 TẦNG</span><button type="button" class="plan-zoom" aria-label="Phóng to mặt bằng"><span data-symbol="expand"></span>Phóng to</button></div><div class="plan-preview"><img id="landing-plan" src="/drawings/MB-01.svg" alt="Phương án bố trí mặt bằng tầng 1, có cầu thang, khu sinh hoạt và kích thước tham khảo" width="1260" height="891" loading="lazy" /></div><div class="floor-tabs" role="group" aria-label="Chọn mặt bằng tầng"><button type="button" data-preview-floor="1" aria-pressed="true">Tầng 1<span>Sinh hoạt chung</span></button><button type="button" data-preview-floor="2" aria-pressed="false">Tầng 2<span>Nghỉ ngơi</span></button><button type="button" data-preview-floor="3" aria-pressed="false">Tầng 3<span>Làm việc & nghỉ</span></button><button type="button" data-preview-floor="4" aria-pressed="false">Tầng 4<span>Sân thượng</span></button></div></div><div class="space-notes"><span class="outlined-label">THIẾT KẾ CÓ LÝ DO</span><h3>Đẹp để xem.<br />Hợp lý để sống.</h3><ul><li><span data-symbol="stairs"></span><div><strong>Giao thông liền mạch</strong><p>Cầu thang, hành lang và cửa phòng được bố trí thành một hệ thống rõ ràng.</p></div></li><li><span data-symbol="layout"></span><div><strong>Không gian có công năng</strong><p>Khu sinh hoạt, phòng ngủ và khu phụ có nội thất, lối đi và kích thước tham khảo.</p></div></li><li><span data-symbol="devices"></span><div><strong>Thiết bị đặt theo nhu cầu</strong><p>Xem vị trí đề xuất trước khi lựa chọn cấu hình và khảo sát thực tế.</p></div></li></ul><a class="inline-link" href="/demo.html#technical">Mở bộ bản vẽ tương tác <span data-symbol="arrow"></span></a><a class="download-link" href="/drawings/nha-minh-bo-ban-ve.pdf" download><span data-symbol="download"></span>Tải hồ sơ PDF · 6 tờ A3</a><p class="plan-disclaimer">Phương án bố trí đề xuất để tham khảo. Cần khảo sát và hoàn thiện thiết kế trước thi công. Ảnh không gian là hình minh họa.</p></div></div></section>
+
+    <section class="packages-section section-space" id="goi-giai-phap" aria-labelledby="packages-title"><div class="wrap"><div class="section-heading centered"><p class="eyebrow">BẮT ĐẦU VỪA ĐỦ, MỞ RỘNG KHI CẦN</p><h2 id="packages-title">Chọn theo cách bạn sống.</h2><p>Ba hướng cấu hình để bắt đầu trao đổi. Phạm vi và chi phí được xác định theo số phòng, thiết bị và hiện trạng nhà.</p></div><div class="package-grid">
+      <article class="package-card"><span class="package-index">01</span><h3>Khởi đầu thông minh</h3><p>Chăm chút những tiện nghi<br />bạn dùng nhiều nhất.</p><div class="package-for">Cho một phòng hoặc một khu vực</div><ul><li><span data-symbol="check"></span>Điều khiển đèn & thiết bị thiết yếu</li><li><span data-symbol="check"></span>Kịch bản theo thói quen hằng ngày</li><li><span data-symbol="check"></span>Ưu tiên triển khai từng phần</li></ul><a class="button outline" href="#tu-van" data-select-package="starter">Chọn hướng này <span data-symbol="arrow"></span></a></article>
+      <article class="package-card featured"><span class="package-badge">CHO SINH HOẠT GIA ĐÌNH</span><span class="package-index">02</span><h3>Sống tiện nghi</h3><p>Những không gian cùng<br />phối hợp với nhau.</p><div class="package-for">Cho căn hộ hoặc nhiều phòng</div><ul><li><span data-symbol="check"></span>Chiếu sáng, rèm & nhiệt độ theo phòng</li><li><span data-symbol="check"></span>Cảm biến kết hợp tự động hóa</li><li><span data-symbol="check"></span>Kịch bản về nhà, đi ngủ, ra ngoài</li></ul><a class="button" href="#tu-van" data-select-package="comfort">Thiết kế cấu hình của tôi <span data-symbol="arrow"></span></a></article>
+      <article class="package-card"><span class="package-index">03</span><h3>Đồng bộ cả nhà</h3><p>Một trải nghiệm xuyên suốt,<br />từ cửa vào đến sân thượng.</p><div class="package-for">Cho nhà phố hoặc nhiều tầng</div><ul><li><span data-symbol="check"></span>Phân vùng điều khiển theo tầng</li><li><span data-symbol="check"></span>Tiện nghi kết hợp giám sát trạng thái</li><li><span data-symbol="check"></span>Lập phạm vi triển khai theo mặt bằng</li></ul><a class="button outline" href="#tu-van" data-select-package="whole">Khám phá phương án <span data-symbol="arrow"></span></a></article>
+    </div></div></section>
+
+    <section class="steps-section wrap section-space" aria-labelledby="steps-title"><div class="steps-intro"><p class="eyebrow">TỪ Ý TƯỞNG ĐẾN PHƯƠNG ÁN</p><h2 id="steps-title">Rõ từng bước.<br /><span>Chủ động lựa chọn.</span></h2></div><ol class="steps-list"><li><span>01</span><div><h3>Khám phá & thử trực tiếp</h3><p>Dạo quanh nhà mẫu, thử thiết bị và xem những kịch bản phù hợp với gia đình.</p></div></li><li><span>02</span><div><h3>Phác thảo nhu cầu của bạn</h3><p>Chọn loại nhà, diện tích và ưu tiên để nhận một cấu hình tham khảo rõ phạm vi.</p></div></li><li><span>03</span><div><h3>Khảo sát rồi mới chốt</h3><p>Dùng bản yêu cầu để trao đổi với đơn vị triển khai, xác nhận thiết bị và chi phí thực tế.</p></div></li></ol></section>
+    <div id="consultation"></div>
+    <section class="faq-section wrap section-space" aria-labelledby="faq-title"><div><p class="eyebrow">BẠN CÓ THỂ ĐANG BĂN KHOĂN</p><h2 id="faq-title">Một vài điều,<br /><span>nói rõ từ đầu.</span></h2></div><div class="faq-list"><details><summary>Nhà đang ở có làm nhà thông minh được không?<span data-symbol="plus"></span></summary><p>Có thể bắt đầu từ từng khu vực. Phương án phù hợp phụ thuộc hệ thống điện, mạng, thiết bị hiện có và mức độ thay đổi bạn chấp nhận. Chọn “Nhà đang sử dụng” trong phần cấu hình để đưa hiện trạng vào yêu cầu khảo sát.</p></details><details><summary>Tôi có cần lắp toàn bộ thiết bị cùng lúc?<span data-symbol="plus"></span></summary><p>Bạn có thể ưu tiên một phòng hoặc một nhu cầu trước. Khi mở rộng, cần kiểm tra tính tương thích giữa thiết bị và nền tảng điều khiển đã chọn.</p></details><details><summary>Tôi có thể thử gì trong nhà mẫu?<span data-symbol="plus"></span></summary><p>Bạn có thể xem bốn tầng, điều chỉnh bảy vùng nhiệt độ, bật tắt thiết bị, chạy kịch bản, tạo quy tắc và xem bản vẽ. Nhà mẫu chạy mô phỏng trên trình duyệt, chưa kết nối thiết bị thật.</p></details><details><summary>Vì sao chưa có giá cố định trên trang?<span data-symbol="plus"></span></summary><p>Số phòng, loại thiết bị và hiện trạng dây điện ảnh hưởng trực tiếp đến phạm vi. Bản cấu hình giúp xác định nhu cầu trước khi đơn vị triển khai khảo sát và báo giá.</p></details></div></section>
+    <section class="closing-section wrap"><div><p class="eyebrow">NHÀ CỦA BẠN. NHỊP SỐNG CỦA BẠN.</p><h2>Bắt đầu bằng một lần<br /><em>thử cảm giác ở nhà.</em></h2></div><a class="button" href="/demo.html">Bước vào nhà mẫu 3D <span data-symbol="arrow"></span></a></section>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-top"><a class="brand" href="/"><img src="/logo.svg" alt="" width="34" height="34" /><span>nhà mình.</span></a><p>Công nghệ vừa đủ.<br />Cuộc sống dễ chịu hơn.</p><div><a href="/demo.html">Nhà mẫu 3D</a><a href="#khong-gian">Mặt bằng & hồ sơ</a><a href="#tu-van">Cấu hình của bạn</a></div></div><div class="wrap footer-bottom"><span>© 2027 Nhà Mình · Trải nghiệm nhà thông minh</span><span>Nhà mẫu và thiết bị trên trang là mô phỏng.</span></div></footer>
+  <dialog class="plan-dialog" aria-label="Mặt bằng phóng to"><div><strong id="plan-dialog-title">Mặt bằng tầng 1</strong><button type="button" data-close-plan aria-label="Đóng mặt bằng"><span data-symbol="close"></span></button></div><img src="/drawings/MB-01.svg" alt="Mặt bằng tầng 1 phóng to" width="1260" height="891" /><p>Phương án đề xuất · Kích thước tham khảo · Có thể cuộn ngang để đọc chi tiết</p></dialog>
+  <script type="module" src="/src/landing.js"></script>
+</body>
 </html>

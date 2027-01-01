@@ -1,5 +1,5 @@
 import { zones, temperatureBand, programs, fanSpeeds } from './data/zones.js'
-import { devices, deviceList, active, alarmValue, verb, describe, targetState, settings } from './home.js'
+import { devices, deviceList, active, alarmValue, verb, describe, targetState, settings, normalize } from './home.js'
 import { $, all, badge, caption, el } from './ui.js'
 import { icon } from './icons.js'
 
@@ -7,7 +7,7 @@ const simulationLabels = {
   doorContact: 'cửa mở', windowContact: 'cửa sổ mở', pirLiving: 'có người', pirHall: 'có người', windowPN1: 'cửa sổ mở', windowPN2: 'cửa sổ mở', pirPN1: 'có người', pirOffice: 'có người', rain: 'mưa', sunshine: 'nắng', smoke: 'khói', leak: 'rò nước',
 }
 export function deviceControls(home, redraw) {
-  const panel = $('#panel'), pins = {}, cards = {}
+  const panel = $('#panel'), pins = {}, cards = {}, deviceCards = {}, groups = []
   let selected, plugName = '', layer = 'all', floor = 0
   function toggle(id) {
     home.set(id, targetState(id, !active(id, home.state[id])), 'Thiết bị')
@@ -112,7 +112,10 @@ export function deviceControls(home, redraw) {
   }
   for (const room of new Set([...deviceList].sort((a, b) => a.floor - b.floor).map(d => d.room))) {
     const list = $('#device-list')
-    list.append(el('h2', '', 'Tầng ' + deviceList.find(d => d.room === room).floor + ' · ' + room))
+    const heading = el('h2', '', 'Tầng ' + deviceList.find(d => d.room === room).floor + ' · ' + room)
+    const group = { heading, ids: [] }
+    groups.push(group)
+    list.append(heading)
     for (const d of deviceList.filter(d => d.room === room)) {
       const pin = el('button', 'pin' + (d.sensor ? ' sensor' : ''))
       pin.dataset.pin = d.id
@@ -129,7 +132,11 @@ export function deviceControls(home, redraw) {
       pins[d.id] = pin
       $('#pins').append(pin)
       const card = el('article', 'device')
+      card.id = 'device-' + d.id
+      deviceCards[d.id] = card
+      group.ids.push(d.id)
       const row = el(d.sensor ? 'div' : 'button', 'device-row')
+      if (d.sensor) row.tabIndex = -1
       row.dataset.device = d.id
       row.append(badge(d.icon), caption(d.name, ''))
       if (!d.sensor) {
@@ -144,6 +151,28 @@ export function deviceControls(home, redraw) {
       list.append(card)
     }
   }
+  function filterDevices() {
+    const query = normalize($('#device-search').value)
+    const level = +$('#device-floor').value, kind = $('#device-kind').value
+    let count = 0
+    for (const d of deviceList) {
+      const matches = (!level || d.floor === level) && (kind === 'all' || (kind === 'sensors') === !!d.sensor) && normalize(d.name + ' ' + d.room + ' ' + (d.voiceAliases || []).join(' ')).includes(query)
+      deviceCards[d.id].hidden = !matches
+      count += Number(matches)
+    }
+    for (const group of groups) group.heading.hidden = group.ids.every(id => deviceCards[id].hidden)
+    $('#device-empty').hidden = count > 0
+    $('#device-results').textContent = count + ' / ' + deviceList.length + ' thiết bị'
+  }
+  $('#device-search').oninput = filterDevices
+  $('#device-floor').onchange = $('#device-kind').onchange = filterDevices
+  function clearFilters() {
+    $('#device-search').value = ''
+    $('#device-floor').value = '0'
+    $('#device-kind').value = 'all'
+    filterDevices()
+  }
+  filterDevices()
   function update() {
     let count = 0
     for (const { id, name, sensor, floor: level, type, zoneId } of deviceList) {
@@ -207,5 +236,17 @@ export function deviceControls(home, redraw) {
   $('#toggle-device').onclick = () => toggle(selected)
   $('#close-panel').onclick = close
   $('#viewport').onclick = event => { if (!event.target.closest('.pin')) close() }
-  return { close, update, selectFloor(value) { close(); floor = value }, reset() { plugName = ''; filter('all') } }
+  return {
+    close, update, selectFloor(value) { close(); floor = value },
+    reveal(id) {
+      if (!deviceCards[id]) return
+      clearFilters()
+      deviceCards[id].scrollIntoView({ block: 'center' })
+      cards[id].focus({ preventScroll: true })
+      deviceCards[id].classList.add('device-highlight')
+      clearTimeout(deviceCards[id].highlightTimer)
+      deviceCards[id].highlightTimer = setTimeout(() => deviceCards[id].classList.remove('device-highlight'), 1800)
+    },
+    reset() { plugName = ''; clearFilters(); filter('all') },
+  }
 }

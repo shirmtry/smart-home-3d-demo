@@ -125,6 +125,7 @@ export function createHome(onChange = () => {}, delay = 340) {
     adjust(key, value, source = 'Thủ công') {
       const field = settings[key]
       if (!field || (field.options ? !Object.hasOwn(field.options, value) : !Number.isFinite(value) || value < field.min || value > field.max)) return
+      if (source !== 'automation') stop()
       levels[key] = value
       const property = { mode: 'program', air: 'fanSpeed', acTemp: 'targetTemp' }[key]
       const climateChange = property ? syncZone(field.id, { [property]: value }) : {}

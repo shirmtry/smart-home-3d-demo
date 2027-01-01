@@ -81,3 +81,27 @@ test('Lệnh trực tiếp hủy các bước đang chờ và đặt lại khôi
   model.reset()
   assert.deepEqual(model.state, initialState())
 })
+
+test('Manual setting changes cancel a scene before its remaining steps', async () => {
+  const events = []
+  const home = createHome(event => events.push(event), 2)
+  home.run('sleep')
+  home.adjust('mode', 'heat')
+  assert.equal(home.sequence, null)
+  assert.deepEqual(events.slice(-2).map(event => event.type), ['cancel', 'setting'])
+  await new Promise(resolve => setTimeout(resolve, 60))
+  assert.equal(home.levels.mode, 'heat')
+  assert.equal(events.some(event => event.type === 'finish'), false)
+})
+
+test('Automation and invalid setting changes preserve a running scene', t => {
+  const home = createHome(undefined, 10000)
+  t.after(() => home.stop())
+  home.run('sleep')
+  const sequence = home.sequence
+  home.adjust('mode', 'heat', 'automation')
+  assert.equal(home.sequence, sequence)
+  home.adjust('mode', 'invalid')
+  assert.equal(home.sequence, sequence)
+  assert.equal(home.levels.mode, 'heat')
+})

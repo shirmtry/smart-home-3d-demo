@@ -1,0 +1,105 @@
+.consultation { --consult-ink: #213c31; --consult-muted: #6d746c; --consult-line: #dedfd4; --consult-paper: #fffef9; color: var(--consult-ink); padding: 104px 0 108px; scroll-margin-top: 88px; }
+.consultation *, .consultation *::before, .consultation *::after { box-sizing: border-box; }
+.consultation [hidden] { display: none !important; }
+.consultation-heading { display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; align-items: end; margin-bottom: 44px; }
+.consultation-eyebrow { margin: 0 0 18px; font-size: 10px; line-height: 1.5; font-weight: 650; letter-spacing: .15em; text-transform: uppercase; }
+.consultation-heading h2 { margin: 0; font-family: var(--font-display, 'Be Vietnam Pro', sans-serif); font-size: clamp(34px, 3.5vw, 51px); font-weight: 400; letter-spacing: -.045em; line-height: 1.16; }
+.consultation-heading h2 em { color: #6b7762; font-weight: 400; }
+.consultation-heading > p { max-width: 360px; margin: 0 0 5px auto; font-size: 13px; line-height: 1.9; color: var(--consult-muted); }
+.consultation-layout { display: grid; grid-template-columns: 1.04fr 1fr; align-items: start; gap: 28px; }
+.consultation-form { min-width: 0; padding: clamp(22px, 3vw, 38px); border: 1px solid var(--consult-line); background: var(--consult-paper); }
+.consultation-form-intro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 30px; }
+.consultation-step { font-size: 10px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.consultation-form-intro > span:last-child { font-size: 10px; color: var(--consult-muted); }
+.consultation-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.consultation-field { min-width: 0; }
+.consultation-field label, .consultation legend { display: block; margin-bottom: 10px; font-size: 13px; line-height: 1.6; font-weight: 600; }
+.consultation input, .consultation select, .consultation button { font: inherit; }
+.consultation-field input, .consultation-field select { display: block; width: 100%; min-height: 47px; padding: 11px 13px; border: 1px solid #d8dbd0; border-radius: 0; background: #fffefb; color: var(--consult-ink); font-size: 13px; }
+.consultation-field select { padding-right: 26px; cursor: pointer; }
+.consultation-input-unit { position: relative; }
+.consultation-input-unit input { padding-right: 43px; appearance: textfield; -moz-appearance: textfield; }
+.consultation-input-unit input::-webkit-inner-spin-button, .consultation-input-unit input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.consultation-input-unit > span { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--consult-muted); pointer-events: none; }
+.consultation-hint { margin: 9px 0 0; color: var(--consult-muted); font-size: 11px; line-height: 1.75; }
+.consultation [data-floors-field] { margin-top: 20px; max-width: calc(50% - 9px); }
+.consultation-scope-field { margin-top: 21px; }
+.consultation fieldset { min-width: 0; padding: 0; margin: 26px 0 0; border: 0; }
+.consultation legend { padding: 0; margin-bottom: 0; }
+.consultation-priorities .consultation-hint { margin: 5px 0 13px; }
+.consultation-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.consultation-choice { position: relative; display: flex; align-items: center; gap: 9px; min-height: 53px; padding: 11px; border: 1px solid var(--consult-line); font-size: 12px; line-height: 1.65; cursor: pointer; transition: background .2s, border-color .2s; }
+.consultation-choice input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: #254b3c; cursor: pointer; }
+.consultation-choice:has(input:checked) { background: #edf1e7; border-color: #70846d; }
+.consultation-choice-mark { display: none; }
+.consultation-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 13px; }
+.consultation-radio-grid label { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.75; cursor: pointer; }
+.consultation-radio-grid input { width: 15px; height: 15px; margin: 3px 0 0; accent-color: #254b3c; flex: 0 0 15px; }
+.consultation-contact { margin-top: 27px; padding-top: 19px; border-top: 1px solid var(--consult-line); }
+.consultation-contact summary { color: #455848; font-size: 11px; line-height: 1.8; cursor: pointer; }
+.consultation-contact summary > span { margin-left: 5px; color: var(--consult-muted); font-size: 9px; white-space: nowrap; }
+.consultation-contact .consultation-field-row { margin-top: 18px; }
+.consultation-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 13px 20px; border: 1px solid #274c3b; border-radius: 0; background: #274c3b; color: #fffef7; cursor: pointer; font-size: 12px !important; font-weight: 550 !important; line-height: 1.5; text-align: center; text-decoration: none; transition: background .2s; }
+.consultation-button:hover { background: #183c2d; }
+.consultation-button:disabled { opacity: .5; cursor: default; }
+.consultation-button:disabled:hover { background: #274c3b; }
+.consultation-json:disabled { opacity: .5; cursor: default; }
+.consultation-button > span { font-size: 17px; font-weight: 400; }
+.consultation-submit { width: 100%; justify-content: space-between; margin-top: 26px; }
+.consultation-privacy { margin: 13px 0 0; font-size: 10px; line-height: 1.85; color: var(--consult-muted); }
+.consultation-storage { margin-top: 9px; font-size: 10px; line-height: 1.8; }
+.consultation-storage p { margin: 0; color: #526f52; }
+.consultation-storage button, .consultation-json { border: 0; border-radius: 0; padding: 6px 0; background: none; color: #425c48; font-size: 9px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.consultation-preview { min-width: 0; }
+.consultation-result { padding: clamp(25px, 3vw, 39px); background: #e9eddf; border: 1px solid #e1e5d7; scroll-margin-top: 90px; }
+.consultation-empty { min-height: 596px; display: flex; flex-direction: column; align-items: flex-start; }
+.consultation-paper { width: 121px; height: 149px; background: #fffef9; margin: 37px 0 30px; padding: 23px 18px; transform: rotate(-5deg); box-shadow: 10px 9px 0 #bfcbb066; border: 1px solid #d6ddca; }
+.consultation-paper div { width: 32px; height: 5px; background: #829471; margin-bottom: 16px; }
+.consultation-paper i { display: block; height: 3px; background: #d8dece; margin: 8px 0; }
+.consultation-paper i:nth-of-type(even) { width: 72%; }
+.consultation-paper span { display: block; height: 21px; border: 1px solid #bcc9ae; margin-top: 15px; }
+.consultation-empty h3, .consultation-result.has-plan h3 { margin: 0; font-family: var(--font-display, 'Be Vietnam Pro', sans-serif); font-size: clamp(28px, 2.5vw, 36px); line-height: 1.25; font-weight: 400; letter-spacing: -.035em; }
+.consultation-empty > p { margin: 16px 0 22px; max-width: 300px; color: #6b7563; font-size: 12px; line-height: 1.9; }
+.consultation-empty ol { list-style: none; padding: 0; margin: auto 0 0; display: grid; gap: 15px; font-size: 11px; line-height: 1.7; }
+.consultation-empty li span { display: inline-block; width: 28px; color: #80916e; font-size: 9px; }
+.consultation-demo-link { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 20px 1px; color: var(--consult-ink); font-size: 11px; line-height: 1.8; text-decoration: none; }
+.consultation-demo-link > span:first-child { margin-right: auto; color: var(--consult-muted); font-size: 10px; }
+.consultation-demo-link > span:last-child { font-size: 16px; }
+.consultation-demo-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.consultation-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 24px; }
+.consultation-result-top .consultation-eyebrow { font-size: 9px; margin: 0; }
+.consultation-result-badge { display: inline-flex; align-items: center; gap: 5px; padding-top: 1px; font-size: 9px; white-space: nowrap; color: #526a46; }
+.consultation-result-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #6e895b; }
+.consultation-result[data-stale] .consultation-result-badge { color: #795f35; }
+.consultation-result[data-stale] .consultation-result-badge::before { background: #997c4f; }
+.consultation-result-meta { margin: 13px 0 0; color: #65705e; font-size: 11px; line-height: 1.8; }
+.consultation-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 24px 0 18px; }
+.consultation-metrics > div { display: flex; flex-direction: column; gap: 8px; padding-right: 10px; }
+.consultation-metrics > div + div { padding-left: 13px; border-left: 1px solid #cdd6bf; }
+.consultation-metrics strong { font-family: var(--font-display, 'Be Vietnam Pro', sans-serif); font-weight: 400; font-size: 32px; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.consultation-metrics span { font-size: 10px; line-height: 1.7; color: #65705e; }
+.consultation-assumption { margin: 0 0 25px; font-size: 10px; line-height: 1.8; color: #68715e; }
+.consultation-scope { display: grid; gap: 20px; border-top: 1px solid #cdd6bf; padding-top: 23px; }
+.consultation h4 { margin: 0 0 7px; font-size: 12px; line-height: 1.7; font-weight: 650; }
+.consultation-scope p, .consultation-plan-details p, .consultation-result-next > p { margin: 0; font-size: 11px; line-height: 1.85; color: #64705d; }
+.consultation-scope ul, .consultation-scenarios ul { padding: 0 0 0 14px; margin: 8px 0 0; color: #4e6047; font-size: 11px; line-height: 1.85; }
+.consultation-scope li + li { margin-top: 5px; }
+.consultation-plan-details { border-top: 1px solid #cdd6bf; border-bottom: 1px solid #cdd6bf; margin: 23px 0; padding: 15px 0; }
+.consultation-plan-details summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; font-size: 11px; line-height: 1.8; font-weight: 550; }
+.consultation-plan-details summary::-webkit-details-marker { display: none; }
+.consultation-plan-details summary span { font-size: 18px; font-weight: 400; }
+.consultation-plan-details[open] summary span { transform: rotate(45deg); }
+.consultation-plan-details ol { margin: 20px 0 0; padding-left: 19px; font-size: 10px; }
+.consultation-plan-details li { padding-left: 4px; margin-top: 14px; }
+.consultation-plan-details h4 { margin-bottom: 3px; }
+.consultation-scenarios + .consultation-plan-details { margin-top: -23px; border-top: 0; }
+.consultation-scenarios ul { margin-top: 16px; }
+.consultation-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 19px; }
+.consultation-json { font-size: 9px !important; }
+.consultation-result-next .consultation-local-note { margin-top: 12px; font-size: 9px; }
+.consultation :is(button, a, summary, input, select):focus-visible { outline: 2px solid #7b9365; outline-offset: 4px; }
+.consultation [data-result-heading]:focus { outline: none; }
+@media (max-width: 1000px) { .consultation-layout { gap: 18px; } .consultation-heading { gap: 30px; } .consultation-choice-grid { grid-template-columns: 1fr; } .consultation-empty { min-height: 684px; } }
+@media (max-width: 760px) { .consultation { padding: 70px 0; } .consultation-heading { grid-template-columns: 1fr; gap: 22px; margin-bottom: 30px; } .consultation-heading > p { max-width: 430px; margin: 0; font-size: 12px; } .consultation-layout { grid-template-columns: 1fr; gap: 22px; } .consultation-choice-grid { grid-template-columns: 1fr 1fr; } .consultation-empty { min-height: 460px; } .consultation-paper { margin-top: 27px; margin-bottom: 24px; width: 100px; height: 127px; padding: 17px 14px; } .consultation-empty ol { margin-top: 10px; } .consultation-result { padding: 28px; } .consultation-heading h2 { font-size: clamp(32px, 7vw, 45px); } }
+@media (max-width: 390px) { .consultation-field-row { grid-template-columns: 1fr; gap: 16px; } .consultation-choice-grid, .consultation-radio-grid { grid-template-columns: 1fr; } .consultation [data-floors-field] { max-width: 100%; } .consultation-contact summary > span { display: block; margin-left: 0; } .consultation-metrics > div { padding-right: 0; } .consultation-metrics > div + div { padding-left: 8px; } .consultation-metrics strong { font-size: 29px; } }
+@media (prefers-reduced-motion: reduce) { .consultation *, .consultation *::before, .consultation *::after { transition: none !important; scroll-behavior: auto !important; } }

@@ -105,38 +105,64 @@ export function ruleText(r) {
 
 // Validate saved data before using it to drive the engine or create UI controls.
 export function validRule(r) {
-  if (!r?.id || typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name.trim() || typeof r.enabled !== 'boolean') return false
+  const object = value => !!value && typeof value === 'object' && !Array.isArray(value)
+  const seconds = value => Number.isFinite(value) && value >= 0
+  const optional = (value, valid) => value === undefined || valid(value)
+  if (!object(r) || typeof r.id !== 'string' || !r.id.trim() || typeof r.name !== 'string' || !r.name.trim() || typeof r.enabled !== 'boolean') return false
+  if (!optional(r.logic, value => ['AND', 'OR'].includes(value)) || !optional(r.cooldownSeconds, seconds)) return false
+  if (!optional(r.lastTriggeredAt, value => value === null || Number.isFinite(value))) return false
   const t = r.trigger
-  if (!t || !Array.isArray(r.actions) || !r.actions.length || !Array.isArray(r.conditions)) return false
-  const deviceTest = c => Object.hasOwn(devices, c.id) && (Object.hasOwn(compare, c.op) || Object.hasOwn(states, c.op))
-  const zoneTest = c => Object.hasOwn(zoneById, c.zoneId) && Object.hasOwn(zoneFields, c.field) &&
+  if (!object(t) || !Array.isArray(r.actions) || !r.actions.length || !Array.isArray(r.conditions)) return false
+  const deviceValue = (d, value) => d.states ? d.states.includes(value) : d.sensor
+    ? Number.isFinite(value) && value >= d.min && value <= d.max : typeof value === 'boolean'
+  const deviceTest = c => {
+    if (!object(c) || !Object.hasOwn(devices, c.id)) return false
+    const d = devices[c.id]
+    if (Object.hasOwn(compare, c.op)) return (d.unit || c.op === '==') && deviceValue(d, c.value)
+    const pair = d.type === 'lock' ? ['is_locked', 'is_unlocked'] : d.opening || d.type === 'contact'
+      ? ['is_open', 'is_closed'] : ['is_on', 'is_off']
+    return !d.unit && pair.includes(c.op)
+  }
+  const zoneTest = c => object(c) && Object.hasOwn(zoneById, c.zoneId) && Object.hasOwn(zoneFields, c.field) &&
     (c.field === 'acState' ? c.op === '==' && Object.hasOwn(acStates, c.value) : Object.hasOwn(compare, c.op) && Number.isFinite(c.value))
+  if (!optional(t.forSeconds, seconds)) return false
+  if (t.forSeconds && !['zone', 'sensor', 'device_state'].includes(t.type)) return false
   if (t.type === 'zone') {
     if (!zoneTest(t)) return false
   } else if (t.type === 'sensor' || t.type === 'device_state') {
-    if (!deviceTest(t) || !!devices[t.id].sensor !== (t.type === 'sensor') || (t.ids && (!Array.isArray(t.ids) || !t.ids.every(id => Object.hasOwn(devices, id))))) return false
-  } else if (t.type === 'time' ? !timePattern.test(t.at) : t.type === 'geofence' ? !['exit', 'enter'].includes(t.event) : t.type !== 'manual') return false
+    if (!deviceTest(t) || !!devices[t.id].sensor !== (t.type === 'sensor')) return false
+    if (t.ids !== undefined && (!Array.isArray(t.ids) || !t.ids.length || !t.ids.includes(t.id) || !t.ids.every(id =>
+      deviceTest({ ...t, id }) && !!devices[id].sensor === (t.type === 'sensor')))) return false
+  } else if (t.type === 'time' ? typeof t.at !== 'string' || !timePattern.test(t.at) : t.type === 'geofence' ? !['exit', 'enter'].includes(t.event) : t.type !== 'manual') return false
+  const clockTime = value => typeof value === 'string' && !value.includes('*') && timePattern.test(value)
   if (!r.conditions.every(c => {
+    if (!object(c)) return false
     if (c.type === 'zone') return zoneTest(c)
-    if (c.type === 'number' || c.type === 'state') return deviceTest(c)
-    if (c.type === 'time') return timePattern.test(c.start) && timePattern.test(c.end)
-    if (c.type === 'day') return Array.isArray(c.days) && c.days.length
-    if (c.type === 'location') return Number.isFinite(c.radius)
-    return c.type === 'weather' && Object.hasOwn(weather, c.value)
+    if (c.type === 'number' || c.type === 'state') return deviceTest(c) && !!devices[c.id].unit === (c.type === 'number')
+    if (c.type === 'time') return clockTime(c.start) && clockTime(c.end)
+    if (c.type === 'day') return Array.isArray(c.days) && c.days.length > 0 && c.days.every(day => Number.isInteger(day) && day >= 0 && day <= 6)
+    if (c.type === 'location') return Number.isFinite(c.radius) && c.radius > 0 && typeof c.inside === 'boolean'
+    return c.type === 'weather' && Object.hasOwn(weather, c.value) && optional(c.not, value => typeof value === 'boolean')
   })) return false
   return r.actions.every(a => {
+    if (!object(a)) return false
     switch (a.type) {
       case 'setZoneTarget': {
         const z = zoneById[a.zoneId]
-        return !!z && Number.isFinite(a.value) && a.value >= z.minTarget && a.value <= z.maxTarget
+        return Object.hasOwn(zoneById, a.zoneId) && Number.isFinite(a.value) && a.value >= z.minTarget && a.value <= z.maxTarget
       }
       case 'setZoneMode': return Object.hasOwn(zoneById, a.zoneId) && Object.hasOwn(programs, a.value)
-      case 'set': return Object.hasOwn(devices, a.id) && !devices[a.id].sensor
-      case 'value': return Object.hasOwn(settings, a.key)
+      case 'set': return Object.hasOwn(devices, a.id) && !devices[a.id].sensor && deviceValue(devices[a.id], a.value)
+      case 'value': {
+        if (!Object.hasOwn(settings, a.key)) return false
+        const field = settings[a.key]
+        return field.options ? Object.hasOwn(field.options, a.value) : Number.isFinite(a.value) && a.value >= field.min && a.value <= field.max
+      }
       case 'scene': return Object.hasOwn(scenes, a.key)
       case 'delay': return Number.isFinite(a.seconds) && a.seconds > 0
-      case 'notify': return typeof a.text === 'string'
-      case 'alarm': case 'shutdown': return true
+      case 'notify': return typeof a.text === 'string' && !!a.text.trim() && optional(a.level, value => ['info', 'danger', 'error'].includes(value))
+      case 'alarm': return t.type === 'sensor' && ['smoke', 'leak'].includes(t.id)
+      case 'shutdown': return true
       default: return false
     }
   })
